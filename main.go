@@ -913,6 +913,11 @@ func main() {
 	}
 	rl.SetTargetFPS(60)
 
+	// raylib clips at 1000 units by default, which hides Saturn, Uranus,
+	// Neptune and nearly all stars from the starting position. The near plane
+	// moves out with it (default 0.01) to keep depth precision at that range.
+	rl.SetClipPlanes(0.1, MaxRenderDistance)
+
 	// Initialize camera - positioned to view Sun and inner planets
 	// Distance ~378 units from origin allows viewing Sun (radius 32.7) and inner planets
 	camera := rl.Camera3D{
