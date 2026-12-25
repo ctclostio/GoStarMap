@@ -417,6 +417,21 @@ func TestUpdateSimulationTime(t *testing.T) {
 			t.Errorf("SimulationDays = %v, want 100.0 (should not advance when paused)", newTime)
 		}
 	})
+
+	t.Run("Negative scale runs backwards and accumulates in the struct", func(t *testing.T) {
+		info := &TimeScaleInfo{
+			SimulationDays: 1.0,
+			TimeScale:      -2.0,
+		}
+
+		// The main loop ignores the return value and reads info afterwards.
+		UpdateSimulationTime(info, 0.5)
+		UpdateSimulationTime(info, 0.5)
+
+		if math.Abs(info.SimulationDays-(-1.0)) > 1e-9 {
+			t.Errorf("SimulationDays = %v, want -1.0", info.SimulationDays)
+		}
+	})
 }
 
 // longitudeDifference returns the heliocentric ecliptic longitude of planet at
