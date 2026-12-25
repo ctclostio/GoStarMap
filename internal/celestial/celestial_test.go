@@ -21,6 +21,8 @@ func TestFormatNumber(t *testing.T) {
 		{-1, "-1"},
 		{-1234, "-1,234"},
 		{-1234.5, "-1,234.5"},
+		{-0.004, "0"}, // rounds to zero: no sign
+		{-0.01, "-0.01"},
 		{12742, "12,742"},   // Earth diameter km
 		{139820, "139,820"}, // Jupiter diameter km
 	}
