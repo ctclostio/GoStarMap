@@ -127,7 +127,7 @@ vec3 applyProximityWarmth(vec3 color, float distToSun, float strength) {
 
     // Interpolate based on distance
     vec3 colorShift = mix(warmShift, vec3(1.0), min(normalizedDist, 1.0));
-    colorShift = mix(colorShift, coolShift, max(normalizedDist - 1.0, 0.0) * 0.5);
+    colorShift = mix(colorShift, coolShift, clamp((normalizedDist - 1.0) * 0.5, 0.0, 1.0));
 
     // Apply shift with strength control
     return mix(color, color * colorShift, strength);
