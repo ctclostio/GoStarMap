@@ -80,7 +80,7 @@ vec3 getAmbientColor(float saturation) {
 // Creates soft day/night transition instead of hard cutoff
 float smoothTerminator(float NdotL, float softness) {
     // Standard: max(NdotL, 0.0) creates hard edge at NdotL = 0
-    // Enhanced: smoothstep creates soft gradient
+    // Enhanced: rounds off that edge, but keeps the Lambertian cosine beyond it
 
     if (softness < 0.001) {
         // No softness: use standard hard cutoff
@@ -88,11 +88,16 @@ float smoothTerminator(float NdotL, float softness) {
     }
 
     // Soft transition zone around terminator
-    // Center at NdotL = 0, width = softness
-    float lowerBound = -softness;
-    float upperBound = softness;
-
-    return smoothstep(lowerBound, upperBound, NdotL);
+    // Quadratic from 0 at NdotL = -softness to NdotL at NdotL = +softness,
+    // matching value and slope at both ends
+    if (NdotL <= -softness) {
+        return 0.0;
+    }
+    if (NdotL >= softness) {
+        return NdotL;
+    }
+    float t = NdotL + softness;
+    return t * t / (4.0 * softness);
 }
 
 // Fresnel effect (Schlick approximation)
