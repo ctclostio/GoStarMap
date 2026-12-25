@@ -146,12 +146,12 @@ type LightingConfig struct {
 type PresetType int
 
 const (
-	PresetRealistic PresetType = iota // Physically accurate
-	PresetCinematic                   // Dramatic, high contrast
-	PresetEducational                 // High visibility, clear details
-	PresetStylized                    // Artistic, enhanced features
-	PresetDark                        // Moody, low ambient
-	PresetCustom                      // User-modified
+	PresetRealistic   PresetType = iota // Physically accurate
+	PresetCinematic                     // Dramatic, high contrast
+	PresetEducational                   // High visibility, clear details
+	PresetStylized                      // Artistic, enhanced features
+	PresetDark                          // Moody, low ambient
+	PresetCustom                        // User-modified
 )
 
 // NewLightingConfig creates a new configuration with default values
@@ -169,7 +169,7 @@ func NewLightingConfig() *LightingConfig {
 		ShininessGas:            64.0,
 		FresnelStrength:         0.15,
 		TerminatorSoftness:      0.05,
-		RimLightStrength:        0.0, // Off by default
+		RimLightStrength:        0.0,                                // Off by default
 		RimLightColor:           rl.Vector3{X: 0.5, Y: 0.7, Z: 1.0}, // Blue
 		ProximityWarmth:         true,
 		ProximityWarmthStrength: 0.1,
@@ -412,12 +412,12 @@ func (lc *LightingConfig) ApplyToShader(planetRenderer *PlanetRenderData) {
 func (lc *LightingConfig) GetUIString() string {
 	return fmt.Sprintf(
 		"Lighting Preset: %s\n"+
-		"Sun Intensity: %.2f | Ambient: %.2f\n"+
-		"Terminator Softness: %.2f | Rim Light: %.2f\n"+
-		"\n"+
-		"Presets: [6]Realistic [7]Cinematic [8]Educational [9]Stylized [0]Dark\n"+
-		"Controls: [L/K]Sun Brightness [O/I]Ambient [T/Y]Terminator [R]Rim Toggle\n"+
-		"Hold SHIFT for faster adjustment",
+			"Sun Intensity: %.2f | Ambient: %.2f\n"+
+			"Terminator Softness: %.2f | Rim Light: %.2f\n"+
+			"\n"+
+			"Presets: [6]Realistic [7]Cinematic [8]Educational [9]Stylized [0]Dark\n"+
+			"Controls: [L/K]Sun Brightness [O/I]Ambient [T/Y]Terminator [R]Rim Toggle\n"+
+			"Hold SHIFT for faster adjustment",
 		lc.CurrentPreset,
 		lc.SunIntensity, lc.AmbientStrength,
 		lc.TerminatorSoftness, lc.RimLightStrength,

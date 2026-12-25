@@ -7,11 +7,11 @@ import (
 
 func TestSolveKeplerEquation(t *testing.T) {
 	tests := []struct {
-		name          string
-		meanAnomaly   float64
-		eccentricity  float64
-		wantE         float64 // Expected eccentric anomaly (approximate)
-		tolerance     float64
+		name         string
+		meanAnomaly  float64
+		eccentricity float64
+		wantE        float64 // Expected eccentric anomaly (approximate)
+		tolerance    float64
 	}{
 		{
 			name:         "Circular orbit (e=0), M=0",
@@ -162,13 +162,13 @@ func TestCalculateTrueAnomaly(t *testing.T) {
 func TestOrbitalElementsToPosition(t *testing.T) {
 	// Test circular orbit at 1 AU (should be roughly at position for given mean anomaly)
 	circularOrbit := OrbitalElements{
-		SemiMajorAxis:        1.0,
-		Eccentricity:         0.0,
-		Inclination:          0.0,
+		SemiMajorAxis:          1.0,
+		Eccentricity:           0.0,
+		Inclination:            0.0,
 		LongitudeAscendingNode: 0.0,
-		ArgumentOfPeriapsis:  0.0,
-		MeanAnomalyAtEpoch:   0.0,
-		OrbitalPeriod:        365.256,
+		ArgumentOfPeriapsis:    0.0,
+		MeanAnomalyAtEpoch:     0.0,
+		OrbitalPeriod:          365.256,
 	}
 
 	t.Run("Circular orbit at epoch (t=0)", func(t *testing.T) {
@@ -213,10 +213,10 @@ func TestOrbitalElementsToPosition(t *testing.T) {
 
 func TestPositionToRenderUnits(t *testing.T) {
 	tests := []struct {
-		name   string
-		posAU  [3]float64
+		name    string
+		posAU   [3]float64
 		auScale float64
-		want   [3]float32
+		want    [3]float32
 	}{
 		{
 			name:    "Origin",
@@ -262,13 +262,13 @@ func TestCalculateOrbitalVelocity(t *testing.T) {
 		// For circular orbit at 1 AU, v = 2π/T (AU/day)
 		// T = 365.256 days, so v ≈ 0.0172 AU/day
 		circularOrbit := OrbitalElements{
-			SemiMajorAxis:      1.0,
-			Eccentricity:       0.0,
-			OrbitalPeriod:      365.256,
-			Inclination:        0.0,
+			SemiMajorAxis:          1.0,
+			Eccentricity:           0.0,
+			OrbitalPeriod:          365.256,
+			Inclination:            0.0,
 			LongitudeAscendingNode: 0.0,
-			ArgumentOfPeriapsis: 0.0,
-			MeanAnomalyAtEpoch: 0.0,
+			ArgumentOfPeriapsis:    0.0,
+			MeanAnomalyAtEpoch:     0.0,
 		}
 
 		vel := CalculateOrbitalVelocity(circularOrbit, 0.0)
@@ -315,8 +315,8 @@ func TestUpdateSimulationTime(t *testing.T) {
 	t.Run("Time advances when not paused", func(t *testing.T) {
 		info := &TimeScaleInfo{
 			SimulationDays: 100.0,
-			TimeScale:     1.0, // 1 day per second
-			IsPaused:      false,
+			TimeScale:      1.0, // 1 day per second
+			IsPaused:       false,
 		}
 
 		deltaReal := 0.5 // 0.5 real seconds
@@ -330,8 +330,8 @@ func TestUpdateSimulationTime(t *testing.T) {
 	t.Run("Time does not advance when paused", func(t *testing.T) {
 		info := &TimeScaleInfo{
 			SimulationDays: 100.0,
-			TimeScale:     1.0,
-			IsPaused:      true,
+			TimeScale:      1.0,
+			IsPaused:       true,
 		}
 
 		deltaReal := 10.0 // 10 real seconds

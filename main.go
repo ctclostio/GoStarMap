@@ -47,9 +47,9 @@ type Planet struct {
 	X, Y, Z         float64
 	Radius          float32
 	Color           rl.Color
-	MassKg          float64         // Mass in kilograms
-	DiameterKm      float64         // Diameter in kilometers
-	Description     string          // Brief description
+	MassKg          float64                 // Mass in kilograms
+	DiameterKm      float64                 // Diameter in kilometers
+	Description     string                  // Brief description
 	OrbitalElements orbital.OrbitalElements // Keplerian orbital parameters
 
 	// Rotation parameters (NASA Planetary Fact Sheet validated)
@@ -60,9 +60,9 @@ type Planet struct {
 
 // Galaxy contains all celestial objects and simulation time
 type Galaxy struct {
-	Stars        []Star
-	Planets      []Planet
-	TimeScale    orbital.TimeScaleInfo // Simulation time control
+	Stars     []Star
+	Planets   []Planet
+	TimeScale orbital.TimeScaleInfo // Simulation time control
 }
 
 // NewGalaxy creates a new galaxy with initial time set to J2000.0 epoch
@@ -71,7 +71,7 @@ func NewGalaxy() *Galaxy {
 		Stars:   make([]Star, 0),
 		Planets: make([]Planet, 0),
 		TimeScale: orbital.TimeScaleInfo{
-			SimulationDays: 0.0,    // Start at J2000.0 epoch (January 1, 2000, 12:00 TT)
+			SimulationDays: 0.0,            // Start at J2000.0 epoch (January 1, 2000, 12:00 TT)
 			TimeScale:      365.256 / 60.0, // Default: Earth completes orbit in 60 seconds
 			IsPaused:       false,
 		},
@@ -123,22 +123,22 @@ func GenerateGalaxy(targetStars int) *Galaxy {
 	// Data validated against JPL Horizons System and NASA Planetary Fact Sheets (2025-10-31)
 	// Radii now NASA-accurate! Jupiter is 11x Earth, Saturn is 9x Earth
 	planets := []struct {
-		name              string
-		radius            float32 // Render radius (NASA-validated relative sizes)
-		color             rl.Color
-		massKg            float64
-		diameterKm        float64
-		description       string
-		rotationDays      float64 // Sidereal rotation period (positive; tilt > 90 = retrograde)
-		axialTiltDegrees  float64 // Obliquity (axial tilt)
+		name             string
+		radius           float32 // Render radius (NASA-validated relative sizes)
+		color            rl.Color
+		massKg           float64
+		diameterKm       float64
+		description      string
+		rotationDays     float64 // Sidereal rotation period (positive; tilt > 90 = retrograde)
+		axialTiltDegrees float64 // Obliquity (axial tilt)
 	}{
 		{"Mercury", 0.115, rl.Gray, 3.3011e23, 4879, "Smallest planet, closest to Sun", 58.646, 0.034},
-		{"Venus", 0.285, rl.Beige, 4.8675e24, 12104, "Hottest planet, thick atmosphere", 243.018, 177.36},  // RETROGRADE
+		{"Venus", 0.285, rl.Beige, 4.8675e24, 12104, "Hottest planet, thick atmosphere", 243.018, 177.36}, // RETROGRADE
 		{"Earth", 0.300, rl.Blue, 5.9724e24, 12742, "Our home, only known life", 0.99727, 23.4393},
 		{"Mars", 0.160, rl.Red, 6.4171e23, 6779, "The Red Planet, has polar ice", 1.02596, 25.19},
-		{"Jupiter", 3.291, rl.Orange, 1.8982e27, 139820, "Largest planet, gas giant", 0.41354, 3.13},      // Now 11x Earth!
-		{"Saturn", 2.742, rl.Gold, 5.6834e26, 116460, "Famous rings, gas giant", 0.44401, 26.73},          // Now 9x Earth!
-		{"Uranus", 1.194, rl.SkyBlue, 8.6810e25, 50724, "Ice giant, tilted axis", 0.71833, 97.77},       // RETROGRADE, sideways!
+		{"Jupiter", 3.291, rl.Orange, 1.8982e27, 139820, "Largest planet, gas giant", 0.41354, 3.13}, // Now 11x Earth!
+		{"Saturn", 2.742, rl.Gold, 5.6834e26, 116460, "Famous rings, gas giant", 0.44401, 26.73},     // Now 9x Earth!
+		{"Uranus", 1.194, rl.SkyBlue, 8.6810e25, 50724, "Ice giant, tilted axis", 0.71833, 97.77},    // RETROGRADE, sideways!
 		{"Neptune", 1.158, rl.DarkBlue, 1.02413e26, 49244, "Windiest planet, ice giant", 0.67125, 28.32},
 	}
 
@@ -281,9 +281,9 @@ func GetCameraSpeed(camera rl.Camera3D, shiftHeld bool) float32 {
 		camera.Position.Z*camera.Position.Z)))
 
 	if dist < CameraDistThreshold {
-		return baseSpeed * float32(CameraSpeedBoost)  // 3x boost for close range
+		return baseSpeed * float32(CameraSpeedBoost) // 3x boost for close range
 	}
-	return baseSpeed + dist*float32(CameraDistBoost)  // Distance-based boost for far range
+	return baseSpeed + dist*float32(CameraDistBoost) // Distance-based boost for far range
 }
 
 // RenderStarLOD renders a star with level-of-detail based on camera distance
@@ -385,19 +385,19 @@ func DrawCelestialInfo(screenWidth, screenHeight int32, planet *Planet, isSun bo
 		rl.DrawText("Our Star", boxX+15, yOffset, 16, rl.Gray)
 		yOffset += 25
 
-		rl.DrawText(fmt.Sprintf("Mass: 1.989 x 10^30 kg"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Mass: 1.989 x 10^30 kg", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Diameter: 1,392,700 km"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Diameter: 1,392,700 km", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Type: G-type main-sequence star"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Type: G-type main-sequence star", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Age: ~4.6 billion years"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Age: ~4.6 billion years", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Temperature: 5,778 K (surface)"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Temperature: 5,778 K (surface)", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 25
 
 		rl.DrawText("Center of our solar system", boxX+15, yOffset, 12, rl.DarkGray)
@@ -518,8 +518,8 @@ type PlanetRenderData struct {
 	LocCameraPosition   int32
 
 	// Rotation uniform locations
-	LocRotationAngle    int32
-	LocAxialTilt        int32
+	LocRotationAngle int32
+	LocAxialTilt     int32
 
 	// Lighting config uniform locations (cached for performance)
 	LocSunColorTemp       int32
@@ -550,33 +550,33 @@ const (
 	AUScale = 150.0 // Units per AU - keeps planets visible and navigable
 
 	// Planet rendering parameters
-	PlanetSizeScale      = 4.0   // Scale factor for visibility (makes planets 4x larger)
-	PlanetAmbientLight   = 0.12  // Ambient lighting strength (12% to keep dark sides visible)
-	PlanetSunIntensity   = 1.0   // Sun brightness multiplier
+	PlanetSizeScale    = 4.0  // Scale factor for visibility (makes planets 4x larger)
+	PlanetAmbientLight = 0.12 // Ambient lighting strength (12% to keep dark sides visible)
+	PlanetSunIntensity = 1.0  // Sun brightness multiplier
 )
 
 // Rendering constants
 const (
 	// Star rendering
-	MaxStarsPerFrame   = 15000  // Maximum stars rendered per frame
-	MaxRenderDistance   = 20000.0 // Maximum distance for star rendering (render units)
-	
+	MaxStarsPerFrame  = 15000   // Maximum stars rendered per frame
+	MaxRenderDistance = 20000.0 // Maximum distance for star rendering (render units)
+
 	// Star LOD distances (render units)
-	StarLODClose       = 100.0  // Full sphere
-	StarLODMedium      = 300.0  // Medium sphere
-	StarLODFar         = 800.0  // Small sphere
+	StarLODClose  = 100.0 // Full sphere
+	StarLODMedium = 300.0 // Medium sphere
+	StarLODFar    = 800.0 // Small sphere
 	// Beyond StarLODFar: point rendering
-	
+
 	// Planet LOD screen sizes (fraction of screen)
-	PlanetLODClose     = 0.05  // High detail (32 rings/slices)
-	PlanetLODMedium    = 0.02  // Medium detail (24 rings/slices)
+	PlanetLODClose  = 0.05 // High detail (32 rings/slices)
+	PlanetLODMedium = 0.02 // Medium detail (24 rings/slices)
 	// Below PlanetLODMedium: low detail (16 rings/slices)
-	
+
 	// Camera speed
-	CameraBaseSpeed    = 0.5   // Base camera movement speed
-	CameraSpeedBoost   = 3.0   // Speed multiplier when shift is held (close range)
-	CameraDistBoost    = 0.05  // Distance-based speed boost factor
-	CameraDistThreshold = 50.0  // Distance threshold for speed boost
+	CameraBaseSpeed     = 0.5  // Base camera movement speed
+	CameraSpeedBoost    = 3.0  // Speed multiplier when shift is held (close range)
+	CameraDistBoost     = 0.05 // Distance-based speed boost factor
+	CameraDistThreshold = 50.0 // Distance threshold for speed boost
 )
 
 // UI Constants
@@ -676,7 +676,6 @@ func RenderSun(sun *SunRenderData, camera rl.Camera3D, time float32) {
 	rl.DrawSphereEx(sunPos, sun.SunRadius, sphereRings, sphereSlices, rl.White)
 	rl.EndShaderMode()
 }
-
 
 // ============================================================================
 // PLANET RENDERING SYSTEM
@@ -1187,7 +1186,7 @@ func main() {
 
 		// Draw stars with LOD and aggressive culling
 		const maxRenderDistance = MaxRenderDistance // Much more aggressive culling
-		const maxStarsPerFrame = MaxStarsPerFrame // Limit total stars rendered
+		const maxStarsPerFrame = MaxStarsPerFrame   // Limit total stars rendered
 
 		for _, star := range galaxy.Stars {
 			if starsRendered >= maxStarsPerFrame {
