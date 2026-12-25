@@ -109,6 +109,10 @@ type LightingConfig struct {
 	// - 0.3 = Pronounced glow (stylized)
 	RimLightStrength float32
 
+	// savedRimLight is the strength the R key restores when it turns the rim
+	// light back on. Zero (also after ApplyPreset) means nothing was saved.
+	savedRimLight float32
+
 	// RimLightColor defines rim light color (typically bluish for atmosphere)
 	RimLightColor rl.Vector3 // RGB 0-1 range
 
@@ -313,7 +317,10 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 	// Rim Lighting: R key (toggle on/off)
 	if rl.IsKeyPressed(rl.KeyR) {
 		if lc.RimLightStrength > 0.0 {
+			lc.savedRimLight = lc.RimLightStrength
 			lc.RimLightStrength = 0.0
+		} else if lc.savedRimLight > 0.0 {
+			lc.RimLightStrength = lc.savedRimLight
 		} else {
 			lc.RimLightStrength = 0.15
 		}
