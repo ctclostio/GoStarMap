@@ -375,3 +375,26 @@ func TestEarthLongitudeAtSeasons(t *testing.T) {
 		})
 	}
 }
+
+func TestVenusTransits(t *testing.T) {
+	// During a transit Venus passes between Earth and the Sun, so both planets
+	// share the same heliocentric longitude.
+	tests := []struct {
+		name     string
+		timeDays float64 // days since J2000.0
+	}{
+		{"2004-06-08 08:20 UT", 1619.848},
+		{"2012-06-06 01:29 UT", 4539.563},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			earth := CalculatePlanetPosition("Earth", tt.timeDays)
+			earthDeg := math.Atan2(earth[1], earth[0]) * 180 / math.Pi
+
+			if diff := longitudeDifference("Venus", tt.timeDays, earthDeg); math.Abs(diff) > 0.05 {
+				t.Errorf("Venus is %.3f degrees from Earth's longitude, want 0", diff)
+			}
+		})
+	}
+}
