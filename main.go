@@ -714,16 +714,19 @@ func InitPlanetRenderer() (*PlanetRenderData, error) {
 	planet.LocProximityStrength = rl.GetShaderLocation(planetShader, "proximityWarmthStrength")
 
 	// Create and cache sphere models for LOD (Level of Detail).
-	// BeginShaderMode in RenderPlanet overrides any per-mesh material shader,
-	// so we don't bother assigning Materials.Shader here.
+	// DrawModel binds the shader of the model's material; BeginShaderMode only
+	// affects immediate-mode shapes, so the shader has to be assigned here.
 	meshHigh := rl.GenMeshSphere(1.0, 32, 32)
 	planet.SphereModelHigh = rl.LoadModelFromMesh(meshHigh)
+	planet.SphereModelHigh.Materials.Shader = planetShader
 
 	meshMedium := rl.GenMeshSphere(1.0, 24, 24)
 	planet.SphereModelMedium = rl.LoadModelFromMesh(meshMedium)
+	planet.SphereModelMedium.Materials.Shader = planetShader
 
 	meshLow := rl.GenMeshSphere(1.0, 16, 16)
 	planet.SphereModelLow = rl.LoadModelFromMesh(meshLow)
+	planet.SphereModelLow.Materials.Shader = planetShader
 
 	planet.IsInitialized = true
 	fmt.Println("Planet renderer initialized successfully")
@@ -799,9 +802,7 @@ func RenderPlanet(planet *PlanetRenderData, params PlanetRenderParams, camera rl
 
 	// Draw model at planet position with radius as scale
 	// Models are unit sphere (radius 1.0), so scale by actual planet radius
-	rl.BeginShaderMode(planet.Shader)
 	rl.DrawModel(selectedModel, params.Position, params.Radius, rl.White)
-	rl.EndShaderMode()
 }
 
 // RenderAllPlanets renders all planets in the solar system with proper lighting.
