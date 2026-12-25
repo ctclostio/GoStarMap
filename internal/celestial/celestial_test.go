@@ -37,12 +37,12 @@ func TestRandomTypeDistribution(t *testing.T) {
 	// With 1M samples each bin should land within tolerance of its expected
 	// share. Rare bins (O, B) get a looser absolute tolerance scaled by their
 	// expected count.
-	rand.Seed(1)
+	rng := rand.New(rand.NewSource(1))
 	const samples = 1_000_000
 
 	counts := map[SpectralType]int{}
 	for i := 0; i < samples; i++ {
-		counts[RandomType()]++
+		counts[typeForDraw(rng.Float32())]++
 	}
 
 	expected := map[SpectralType]float64{
