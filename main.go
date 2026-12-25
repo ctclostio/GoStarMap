@@ -1018,7 +1018,8 @@ func main() {
 
 		// Mouse look — update yaw/pitch and clamp pitch to avoid the pole singularity.
 		mouseDelta := rl.GetMouseDelta()
-		yaw += mouseDelta.X * mouseSensitivity
+		// Yaw grows counter-clockwise seen from above (+Z towards +X), so turning right lowers it.
+		yaw -= mouseDelta.X * mouseSensitivity
 		pitch -= mouseDelta.Y * mouseSensitivity // mouse up = look up
 		if pitch > maxPitch {
 			pitch = maxPitch
@@ -1027,6 +1028,7 @@ func main() {
 		}
 
 		// Derive forward from yaw+pitch and a horizontal right from yaw alone.
+		// right is forward x up: facing +Z it is -X, as in raylib's view matrix.
 		// A horizontal right keeps strafe motion level regardless of pitch.
 		cp := float32(math.Cos(float64(pitch)))
 		forward := rl.Vector3{
@@ -1035,9 +1037,9 @@ func main() {
 			Z: cp * float32(math.Cos(float64(yaw))),
 		}
 		right := rl.Vector3{
-			X: float32(math.Cos(float64(yaw))),
+			X: -float32(math.Cos(float64(yaw))),
 			Y: 0,
-			Z: -float32(math.Sin(float64(yaw))),
+			Z: float32(math.Sin(float64(yaw))),
 		}
 
 		// Movement — only Position moves; Target is rebuilt from forward below.
