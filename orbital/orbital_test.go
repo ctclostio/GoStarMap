@@ -31,8 +31,8 @@ func TestSolveKeplerEquation(t *testing.T) {
 			name:         "Low eccentricity, M=1.0",
 			meanAnomaly:  1.0,
 			eccentricity: 0.1,
-			wantE:        1.10184, // Approximate solution
-			tolerance:    1e-4,
+			wantE:        1.0885977524, // Reference value from bisection
+			tolerance:    1e-9,
 		},
 		{
 			name:         "Earth-like eccentricity, M=0",
@@ -52,28 +52,39 @@ func TestSolveKeplerEquation(t *testing.T) {
 			name:         "High eccentricity (e=0.7), M=1.0",
 			meanAnomaly:  1.0,
 			eccentricity: 0.7,
-			wantE:        1.88793, // Approximate solution
-			tolerance:    1e-4,
+			wantE:        1.6946389121, // Reference value from bisection
+			tolerance:    1e-9,
+		},
+		{
+			name:         "Very high eccentricity (e=0.95), M=0.1",
+			meanAnomaly:  0.1,
+			eccentricity: 0.95,
+			wantE:        0.7419176681, // Reference value from bisection
+			tolerance:    1e-9,
 		},
 		{
 			name:         "Normalized mean anomaly (M > 2π)",
 			meanAnomaly:  10.0, // ~1.5 * 2π + remainder
 			eccentricity: 0.2,
-			wantE:        SolveKeplerEquation(10.0-2*math.Pi, 0.2), // Should normalize
-			tolerance:    1e-6,
+			wantE:        3.6240272389, // Solution for M = 10 - 2π
+			tolerance:    1e-9,
 		},
 		{
 			name:         "Negative mean anomaly",
 			meanAnomaly:  -1.0,
 			eccentricity: 0.1,
-			wantE:        SolveKeplerEquation(-1.0+2*math.Pi, 0.1), // Should normalize to [0, 2π]
-			tolerance:    1e-6,
+			wantE:        5.1945875548, // Solution for M = 2π - 1, i.e. 2π - E(1.0)
+			tolerance:    1e-9,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := SolveKeplerEquation(tt.meanAnomaly, tt.eccentricity)
+
+			if math.Abs(got-tt.wantE) > tt.tolerance {
+				t.Errorf("SolveKeplerEquation() = %v, want %v (±%v)", got, tt.wantE, tt.tolerance)
+			}
 
 			// Verify the solution satisfies Kepler's equation: M = E - e*sin(E)
 			checkM := got - tt.eccentricity*math.Sin(got)
