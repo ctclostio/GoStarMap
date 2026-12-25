@@ -594,6 +594,22 @@ const (
 	UITimeBoxHeight    = 110
 )
 
+// loadShader loads a shader pair and reports whether it is really in use.
+// raylib substitutes its default shader (with a nonzero ID) when a file is
+// missing or the program doesn't link, so an ID check alone never fails. All
+// our fragment shaders use cameraPosition and the default shader doesn't have it.
+func loadShader(vsPath, fsPath string) (rl.Shader, bool) {
+	shader := rl.LoadShader(vsPath, fsPath)
+	if shader.ID == 0 {
+		return shader, false
+	}
+	if rl.GetShaderLocation(shader, "cameraPosition") < 0 {
+		rl.UnloadShader(shader) // no-op for the default shader
+		return shader, false
+	}
+	return shader, true
+}
+
 // InitSunRenderer loads the Sun shader and prepares the render data.
 // The screenWidth/screenHeight parameters are kept on the signature for
 // compatibility but are no longer used now that the bloom render textures
@@ -603,8 +619,8 @@ func InitSunRenderer(screenWidth, screenHeight int32) (*SunRenderData, error) {
 	_ = screenHeight
 	sun := &SunRenderData{SunRadius: SunRadiusUnits}
 
-	sunShader := rl.LoadShader("shaders/sun.vs", "shaders/sun.fs")
-	if sunShader.ID == 0 {
+	sunShader, ok := loadShader("shaders/sun.vs", "shaders/sun.fs")
+	if !ok {
 		return nil, fmt.Errorf("failed to load Sun shader")
 	}
 	sun.Shader = sunShader
@@ -677,11 +693,11 @@ func InitPlanetRenderer() (*PlanetRenderData, error) {
 	planet := &PlanetRenderData{}
 
 	// Load planet shader - try enhanced version first, fall back to standard
-	planetShader := rl.LoadShader("shaders/planet.vs", "shaders/planet_enhanced.fs")
-	if planetShader.ID == 0 {
+	planetShader, ok := loadShader("shaders/planet.vs", "shaders/planet_enhanced.fs")
+	if !ok {
 		fmt.Println("Warning: Enhanced shader not found, trying standard shader...")
-		planetShader = rl.LoadShader("shaders/planet.vs", "shaders/planet.fs")
-		if planetShader.ID == 0 {
+		planetShader, ok = loadShader("shaders/planet.vs", "shaders/planet.fs")
+		if !ok {
 			return nil, fmt.Errorf("failed to load planet shader")
 		}
 	}
