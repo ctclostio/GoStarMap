@@ -152,6 +152,13 @@ func TestCalculateTrueAnomaly(t *testing.T) {
 			wantNu:           1.772, // Corrected approximate value
 			tolerance:        1e-3,
 		},
+		{
+			name:             "Three-quarter orbit, e=0.2",
+			eccentricAnomaly: 3 * math.Pi / 2,
+			eccentricity:     0.2,
+			wantNu:           2*math.Pi - math.Acos(-0.2), // cos ν = (cos E - e) / (1 - e cos E)
+			tolerance:        1e-10,
+		},
 	}
 
 	for _, tt := range tests {
@@ -220,6 +227,40 @@ func TestOrbitalElementsToPosition(t *testing.T) {
 			t.Errorf("Earth distance from Sun = %v AU, expected ~1.0 AU", dist)
 		}
 	})
+}
+
+// TestOrbitalElementsToPositionGeometry uses orbits with a 4-day period, so one
+// day is a quarter turn and every expected position can be checked by hand.
+func TestOrbitalElementsToPositionGeometry(t *testing.T) {
+	const deg = math.Pi / 180
+	cos30, sin30 := math.Sqrt(3)/2, 0.5
+
+	tests := []struct {
+		name     string
+		elements OrbitalElements
+		timeDays float64
+		want     [3]float64
+	}{
+		{"Moves counterclockwise", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4}, 1, [3]float64{0, 1, 0}},
+		{"Negative time moves backwards", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4}, -1, [3]float64{0, -1, 0}},
+		{"Mean anomaly at epoch", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, MeanAnomalyAtEpoch: 90 * deg}, 0, [3]float64{0, 1, 0}},
+		{"Argument of periapsis", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, ArgumentOfPeriapsis: 90 * deg}, 0, [3]float64{0, 1, 0}},
+		{"Inclination lifts the ascending half", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, Inclination: 30 * deg}, 1, [3]float64{0, cos30, sin30}},
+		{"Ascending node turns the inclined orbit", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, Inclination: 30 * deg, LongitudeAscendingNode: 90 * deg}, 1, [3]float64{-cos30, 0, sin30}},
+		{"Periapsis at a(1-e)", OrbitalElements{SemiMajorAxis: 2, Eccentricity: 0.5, OrbitalPeriod: 4}, 0, [3]float64{1, 0, 0}},
+		{"Apoapsis at a(1+e)", OrbitalElements{SemiMajorAxis: 2, Eccentricity: 0.5, OrbitalPeriod: 4}, 2, [3]float64{-3, 0, 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := OrbitalElementsToPosition(tt.elements, tt.timeDays)
+			for i := range got {
+				if math.Abs(got[i]-tt.want[i]) > 1e-9 {
+					t.Fatalf("OrbitalElementsToPosition() = %v, want %v", got, tt.want)
+				}
+			}
+		})
+	}
 }
 
 func TestPositionToRenderUnits(t *testing.T) {
@@ -291,6 +332,30 @@ func TestCalculateOrbitalVelocity(t *testing.T) {
 
 		if math.Abs(speed-expectedSpeed) > 0.001 {
 			t.Errorf("Orbital speed = %v AU/day, want ~%v AU/day", speed, expectedSpeed)
+		}
+		if math.Abs(vel[1]-expectedSpeed) > 1e-5 {
+			t.Errorf("Velocity = %v, want +Y direction", vel)
+		}
+	})
+
+	t.Run("Inclined eccentric orbit at periapsis", func(t *testing.T) {
+		orbit := OrbitalElements{
+			SemiMajorAxis: 1.0,
+			Eccentricity:  0.2,
+			OrbitalPeriod: 365.256,
+			Inclination:   math.Pi / 6,
+		}
+
+		// Vis-viva at periapsis: v = n*a*sqrt((1+e)/(1-e)), perpendicular to
+		// the radius and tilted out of the ecliptic by the inclination.
+		speed := 2 * math.Pi / 365.256 * math.Sqrt(1.2/0.8)
+		want := [3]float64{0, speed * math.Sqrt(3) / 2, speed / 2}
+
+		vel := CalculateOrbitalVelocity(orbit, 0.0)
+		for i := range vel {
+			if math.Abs(vel[i]-want[i]) > 1e-5 {
+				t.Fatalf("CalculateOrbitalVelocity() = %v, want %v", vel, want)
+			}
 		}
 	})
 }
