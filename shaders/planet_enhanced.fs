@@ -163,7 +163,7 @@ void main()
 
     // Useful dot products
     float NdotL = dot(N, L);
-    float NdotV = max(dot(N, V), 0.0);
+    float NdotV = clamp(dot(N, V), 0.0, 1.0); // rounding can exceed 1, and pow(1 - NdotV) is then NaN
 
     // ========================================================================
     // 2. SUN COLOR & INTENSITY
