@@ -1,6 +1,7 @@
 package celestial
 
 import (
+	"math"
 	"math/rand"
 	"testing"
 )
@@ -21,6 +22,8 @@ func TestFormatNumber(t *testing.T) {
 		{-1, "-1"},
 		{-1234, "-1,234"},
 		{-1234.5, "-1,234.5"},
+		{-0.004, "0"}, // rounds to zero: no sign
+		{-0.01, "-0.01"},
 		{12742, "12,742"},   // Earth diameter km
 		{139820, "139,820"}, // Jupiter diameter km
 	}
@@ -34,8 +37,8 @@ func TestFormatNumber(t *testing.T) {
 
 func TestRandomTypeDistribution(t *testing.T) {
 	// Cumulative thresholds in RandomType target observed Milky Way ratios.
-	// With 1M samples each bin should land within tolerance of its expected
-	// share. Rare bins (O, B) get a looser absolute tolerance scaled by their
+	// With 1M samples each bin should land within five standard deviations of
+	// its share. That is tight enough that even type O must turn up, at a low
 	// expected count.
 	rand.Seed(1)
 	const samples = 1_000_000
@@ -56,31 +59,17 @@ func TestRandomTypeDistribution(t *testing.T) {
 	}
 
 	for st, frac := range expected {
-		gotFrac := float64(counts[st]) / float64(samples)
-		expectedCount := frac * float64(samples)
-		var tol float64
-		if expectedCount >= 1000 {
-			tol = frac * 0.1 // 10% relative for plentiful bins
-		} else {
-			// For tail bins, allow either 5x the relative error or the
-			// fraction itself (i.e. count could be zero or 2× expected).
-			tol = frac
-			if frac*5 > tol {
-				tol = frac * 5
-			}
-		}
-		diff := gotFrac - frac
-		if diff < -tol || diff > tol {
-			t.Errorf("type %v: got %.5f, want %.5f ±%.5f (count %d)", st, gotFrac, frac, tol, counts[st])
+		want := frac * samples
+		tol := 5 * math.Sqrt(want*(1-frac))
+		if got := float64(counts[st]); math.Abs(got-want) > tol {
+			t.Errorf("type %v: got %.0f draws, want %.0f ±%.0f", st, got, want, tol)
 		}
 	}
 
 	// All draws must land in some declared bin — no leakage.
-	total := 0
-	for _, c := range counts {
-		total += c
-	}
-	if total != samples {
-		t.Errorf("total samples %d; want %d", total, samples)
+	for st, c := range counts {
+		if _, ok := expected[st]; !ok {
+			t.Errorf("%d draws returned undeclared type %v", c, st)
+		}
 	}
 }

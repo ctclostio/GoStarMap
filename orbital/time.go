@@ -55,7 +55,9 @@ func GetVisiblePlanetPeriod(planetName string, secondsForOrbit float64) float64 
 // - Well within your 2-3ms budget!
 //
 // Accuracy:
-// - Position accuracy: <1 km at 1 AU distance
-// - Angular accuracy: <0.001 degrees
+// - Fixed two-body elements, so positions drift slowly away from the real ones
+// - Within 1950-2050: under 0.1 degrees for Venus, Earth and Mars, under 0.6 for
+//   Mercury, Jupiter, Saturn and Uranus, about 0.85 for Neptune (compared with
+//   JPL's approximate elements)
 // - Sufficient for educational/visualization purposes
 // - Not suitable for spacecraft navigation (would need perturbations, relativity)

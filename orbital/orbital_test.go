@@ -31,8 +31,8 @@ func TestSolveKeplerEquation(t *testing.T) {
 			name:         "Low eccentricity, M=1.0",
 			meanAnomaly:  1.0,
 			eccentricity: 0.1,
-			wantE:        1.10184, // Approximate solution
-			tolerance:    1e-4,
+			wantE:        1.0885977524, // Reference value from bisection
+			tolerance:    1e-9,
 		},
 		{
 			name:         "Earth-like eccentricity, M=0",
@@ -52,28 +52,39 @@ func TestSolveKeplerEquation(t *testing.T) {
 			name:         "High eccentricity (e=0.7), M=1.0",
 			meanAnomaly:  1.0,
 			eccentricity: 0.7,
-			wantE:        1.88793, // Approximate solution
-			tolerance:    1e-4,
+			wantE:        1.6946389121, // Reference value from bisection
+			tolerance:    1e-9,
+		},
+		{
+			name:         "Very high eccentricity (e=0.95), M=0.1",
+			meanAnomaly:  0.1,
+			eccentricity: 0.95,
+			wantE:        0.7419176681, // Reference value from bisection
+			tolerance:    1e-9,
 		},
 		{
 			name:         "Normalized mean anomaly (M > 2π)",
 			meanAnomaly:  10.0, // ~1.5 * 2π + remainder
 			eccentricity: 0.2,
-			wantE:        SolveKeplerEquation(10.0-2*math.Pi, 0.2), // Should normalize
-			tolerance:    1e-6,
+			wantE:        3.6240272389, // Solution for M = 10 - 2π
+			tolerance:    1e-9,
 		},
 		{
 			name:         "Negative mean anomaly",
 			meanAnomaly:  -1.0,
 			eccentricity: 0.1,
-			wantE:        SolveKeplerEquation(-1.0+2*math.Pi, 0.1), // Should normalize to [0, 2π]
-			tolerance:    1e-6,
+			wantE:        5.1945875548, // Solution for M = 2π - 1, i.e. 2π - E(1.0)
+			tolerance:    1e-9,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := SolveKeplerEquation(tt.meanAnomaly, tt.eccentricity)
+
+			if math.Abs(got-tt.wantE) > tt.tolerance {
+				t.Errorf("SolveKeplerEquation() = %v, want %v (±%v)", got, tt.wantE, tt.tolerance)
+			}
 
 			// Verify the solution satisfies Kepler's equation: M = E - e*sin(E)
 			checkM := got - tt.eccentricity*math.Sin(got)
@@ -140,6 +151,13 @@ func TestCalculateTrueAnomaly(t *testing.T) {
 			eccentricity:     0.2,
 			wantNu:           1.772, // Corrected approximate value
 			tolerance:        1e-3,
+		},
+		{
+			name:             "Three-quarter orbit, e=0.2",
+			eccentricAnomaly: 3 * math.Pi / 2,
+			eccentricity:     0.2,
+			wantNu:           2*math.Pi - math.Acos(-0.2), // cos ν = (cos E - e) / (1 - e cos E)
+			tolerance:        1e-10,
 		},
 	}
 
@@ -209,6 +227,40 @@ func TestOrbitalElementsToPosition(t *testing.T) {
 			t.Errorf("Earth distance from Sun = %v AU, expected ~1.0 AU", dist)
 		}
 	})
+}
+
+// TestOrbitalElementsToPositionGeometry uses orbits with a 4-day period, so one
+// day is a quarter turn and every expected position can be checked by hand.
+func TestOrbitalElementsToPositionGeometry(t *testing.T) {
+	const deg = math.Pi / 180
+	cos30, sin30 := math.Sqrt(3)/2, 0.5
+
+	tests := []struct {
+		name     string
+		elements OrbitalElements
+		timeDays float64
+		want     [3]float64
+	}{
+		{"Moves counterclockwise", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4}, 1, [3]float64{0, 1, 0}},
+		{"Negative time moves backwards", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4}, -1, [3]float64{0, -1, 0}},
+		{"Mean anomaly at epoch", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, MeanAnomalyAtEpoch: 90 * deg}, 0, [3]float64{0, 1, 0}},
+		{"Argument of periapsis", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, ArgumentOfPeriapsis: 90 * deg}, 0, [3]float64{0, 1, 0}},
+		{"Inclination lifts the ascending half", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, Inclination: 30 * deg}, 1, [3]float64{0, cos30, sin30}},
+		{"Ascending node turns the inclined orbit", OrbitalElements{SemiMajorAxis: 1, OrbitalPeriod: 4, Inclination: 30 * deg, LongitudeAscendingNode: 90 * deg}, 1, [3]float64{-cos30, 0, sin30}},
+		{"Periapsis at a(1-e)", OrbitalElements{SemiMajorAxis: 2, Eccentricity: 0.5, OrbitalPeriod: 4}, 0, [3]float64{1, 0, 0}},
+		{"Apoapsis at a(1+e)", OrbitalElements{SemiMajorAxis: 2, Eccentricity: 0.5, OrbitalPeriod: 4}, 2, [3]float64{-3, 0, 0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := OrbitalElementsToPosition(tt.elements, tt.timeDays)
+			for i := range got {
+				if math.Abs(got[i]-tt.want[i]) > 1e-9 {
+					t.Fatalf("OrbitalElementsToPosition() = %v, want %v", got, tt.want)
+				}
+			}
+		})
+	}
 }
 
 func TestPositionToRenderUnits(t *testing.T) {
@@ -281,6 +333,30 @@ func TestCalculateOrbitalVelocity(t *testing.T) {
 		if math.Abs(speed-expectedSpeed) > 0.001 {
 			t.Errorf("Orbital speed = %v AU/day, want ~%v AU/day", speed, expectedSpeed)
 		}
+		if math.Abs(vel[1]-expectedSpeed) > 1e-5 {
+			t.Errorf("Velocity = %v, want +Y direction", vel)
+		}
+	})
+
+	t.Run("Inclined eccentric orbit at periapsis", func(t *testing.T) {
+		orbit := OrbitalElements{
+			SemiMajorAxis: 1.0,
+			Eccentricity:  0.2,
+			OrbitalPeriod: 365.256,
+			Inclination:   math.Pi / 6,
+		}
+
+		// Vis-viva at periapsis: v = n*a*sqrt((1+e)/(1-e)), perpendicular to
+		// the radius and tilted out of the ecliptic by the inclination.
+		speed := 2 * math.Pi / 365.256 * math.Sqrt(1.2/0.8)
+		want := [3]float64{0, speed * math.Sqrt(3) / 2, speed / 2}
+
+		vel := CalculateOrbitalVelocity(orbit, 0.0)
+		for i := range vel {
+			if math.Abs(vel[i]-want[i]) > 1e-5 {
+				t.Fatalf("CalculateOrbitalVelocity() = %v, want %v", vel, want)
+			}
+		}
 	})
 }
 
@@ -341,4 +417,75 @@ func TestUpdateSimulationTime(t *testing.T) {
 			t.Errorf("SimulationDays = %v, want 100.0 (should not advance when paused)", newTime)
 		}
 	})
+
+	t.Run("Negative scale runs backwards and accumulates in the struct", func(t *testing.T) {
+		info := &TimeScaleInfo{
+			SimulationDays: 1.0,
+			TimeScale:      -2.0,
+		}
+
+		// The main loop ignores the return value and reads info afterwards.
+		UpdateSimulationTime(info, 0.5)
+		UpdateSimulationTime(info, 0.5)
+
+		if math.Abs(info.SimulationDays-(-1.0)) > 1e-9 {
+			t.Errorf("SimulationDays = %v, want -1.0", info.SimulationDays)
+		}
+	})
+}
+
+// longitudeDifference returns the heliocentric ecliptic longitude of planet at
+// timeDays minus wantDeg, in degrees within [-180, 180).
+func longitudeDifference(planet string, timeDays, wantDeg float64) float64 {
+	pos := CalculatePlanetPosition(planet, timeDays)
+	diff := math.Mod(math.Atan2(pos[1], pos[0])*180/math.Pi-wantDeg+540, 360)
+	if diff < 0 {
+		diff += 360
+	}
+	return diff - 180
+}
+
+func TestEarthLongitudeAtSeasons(t *testing.T) {
+	// The Sun's geocentric longitude is 0/90/180 degrees at the equinoxes and
+	// solstice, so Earth's heliocentric longitude is 180 degrees away from it.
+	tests := []struct {
+		name     string
+		timeDays float64 // days since J2000.0
+		wantDeg  float64
+	}{
+		{"March equinox, 2000-03-20 07:35 UT", 78.816, 180},
+		{"June solstice, 2000-06-21 01:48 UT", 171.575, 270},
+		{"September equinox, 2000-09-22 17:28 UT", 265.228, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if diff := longitudeDifference("Earth", tt.timeDays, tt.wantDeg); math.Abs(diff) > 0.05 {
+				t.Errorf("Earth longitude is off by %.3f degrees from %v", diff, tt.wantDeg)
+			}
+		})
+	}
+}
+
+func TestVenusTransits(t *testing.T) {
+	// During a transit Venus passes between Earth and the Sun, so both planets
+	// share the same heliocentric longitude.
+	tests := []struct {
+		name     string
+		timeDays float64 // days since J2000.0
+	}{
+		{"2004-06-08 08:20 UT", 1619.848},
+		{"2012-06-06 01:29 UT", 4539.563},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			earth := CalculatePlanetPosition("Earth", tt.timeDays)
+			earthDeg := math.Atan2(earth[1], earth[0]) * 180 / math.Pi
+
+			if diff := longitudeDifference("Venus", tt.timeDays, earthDeg); math.Abs(diff) > 0.05 {
+				t.Errorf("Venus is %.3f degrees from Earth's longitude, want 0", diff)
+			}
+		})
+	}
 }
