@@ -1098,6 +1098,10 @@ func main() {
 		}
 		if rl.IsKeyPressed(rl.KeyJ) {
 			galaxy.TimeScale.SimulationDays = 0
+			// The per-frame update below is skipped while paused, so move the
+			// planets here to keep them in step with the clock.
+			UpdatePlanetPositions(galaxy)
+			UpdatePlanetRotations(galaxy)
 		}
 		if rl.IsKeyPressed(rl.KeyOne) {
 			galaxy.TimeScale.TimeScale = 1.0 // 1 day per second
