@@ -336,33 +336,49 @@ var targetCosThreshold = float32(math.Cos(2.0 * math.Pi / 180.0))
 // Returns the targeted planet (or nil) and whether the Sun is targeted.
 // Compares cos(angle) directly instead of taking acos — angle < threshold
 // is equivalent to dot >= cos(threshold) for unit vectors, with no NaN risk.
+// If several bodies are within the threshold, the one closest to the reticle
+// wins. Planets hidden behind the Sun's disc are ignored.
 func CheckTargeting(camera rl.Camera3D, planets []Planet, sunPos rl.Vector3) (*Planet, bool) {
 	forward := rl.Vector3Subtract(camera.Target, camera.Position)
 	forward = rl.Vector3Normalize(forward)
 
-	// Sun first
+	bestDot := targetCosThreshold
+	var bestPlanet *Planet
+	bestIsSun := false
+
 	sunDir := rl.Vector3Subtract(sunPos, camera.Position)
-	if rl.Vector3Length(sunDir) > 0.01 {
+	sunDist := rl.Vector3Length(sunDir)
+	onSunDisc := false
+	if sunDist > 0.01 {
 		sunDir = rl.Vector3Normalize(sunDir)
 		dot := forward.X*sunDir.X + forward.Y*sunDir.Y + forward.Z*sunDir.Z
-		if dot >= targetCosThreshold {
-			return nil, true
+		if dot >= bestDot {
+			bestDot = dot
+			bestIsSun = true
+		}
+		if sunDist > SunRadiusUnits {
+			sinDisc := float64(SunRadiusUnits / sunDist)
+			onSunDisc = float64(dot) >= math.Sqrt(1-sinDisc*sinDisc)
 		}
 	}
 
 	for i := range planets {
 		planetPos := rl.Vector3{X: float32(planets[i].X), Y: float32(planets[i].Y), Z: float32(planets[i].Z)}
 		planetDir := rl.Vector3Subtract(planetPos, camera.Position)
-		if rl.Vector3Length(planetDir) > 0.01 {
-			planetDir = rl.Vector3Normalize(planetDir)
-			dot := forward.X*planetDir.X + forward.Y*planetDir.Y + forward.Z*planetDir.Z
-			if dot >= targetCosThreshold {
-				return &planets[i], false
-			}
+		planetDist := rl.Vector3Length(planetDir)
+		if planetDist <= 0.01 || (onSunDisc && planetDist > sunDist) {
+			continue
+		}
+		planetDir = rl.Vector3Normalize(planetDir)
+		dot := forward.X*planetDir.X + forward.Y*planetDir.Y + forward.Z*planetDir.Z
+		if dot >= bestDot {
+			bestDot = dot
+			bestPlanet = &planets[i]
+			bestIsSun = false
 		}
 	}
 
-	return nil, false
+	return bestPlanet, bestIsSun
 }
 
 // DrawCelestialInfo displays information about a targeted celestial body
@@ -960,7 +976,8 @@ func main() {
 	fmt.Printf("Total Stars: %d\n", len(galaxy.Stars))
 	fmt.Printf("Planets: %d (with validated JPL orbital elements)\n", len(galaxy.Planets))
 	fmt.Println("\nCamera Controls:")
-	fmt.Println("  WASD - Move camera horizontally")
+	fmt.Println("  W/S - Move forward/back along the view direction")
+	fmt.Println("  A/D - Strafe left/right")
 	fmt.Println("  SPACE - Move up")
 	fmt.Println("  LEFT CTRL - Move down")
 	fmt.Println("  SHIFT - Speed boost")
@@ -1018,7 +1035,8 @@ func main() {
 
 		// Mouse look — update yaw/pitch and clamp pitch to avoid the pole singularity.
 		mouseDelta := rl.GetMouseDelta()
-		yaw += mouseDelta.X * mouseSensitivity
+		// Yaw grows counter-clockwise seen from above (+Z towards +X), so turning right lowers it.
+		yaw -= mouseDelta.X * mouseSensitivity
 		pitch -= mouseDelta.Y * mouseSensitivity // mouse up = look up
 		if pitch > maxPitch {
 			pitch = maxPitch
@@ -1027,6 +1045,7 @@ func main() {
 		}
 
 		// Derive forward from yaw+pitch and a horizontal right from yaw alone.
+		// right is forward x up: facing +Z it is -X, as in raylib's view matrix.
 		// A horizontal right keeps strafe motion level regardless of pitch.
 		cp := float32(math.Cos(float64(pitch)))
 		forward := rl.Vector3{
@@ -1035,9 +1054,9 @@ func main() {
 			Z: cp * float32(math.Cos(float64(yaw))),
 		}
 		right := rl.Vector3{
-			X: float32(math.Cos(float64(yaw))),
+			X: -float32(math.Cos(float64(yaw))),
 			Y: 0,
-			Z: -float32(math.Sin(float64(yaw))),
+			Z: float32(math.Sin(float64(yaw))),
 		}
 
 		// Movement — only Position moves; Target is rebuilt from forward below.
@@ -1096,6 +1115,10 @@ func main() {
 		}
 		if rl.IsKeyPressed(rl.KeyJ) {
 			galaxy.TimeScale.SimulationDays = 0
+			// The per-frame update below is skipped while paused, so move the
+			// planets here to keep them in step with the clock.
+			UpdatePlanetPositions(galaxy)
+			UpdatePlanetRotations(galaxy)
 		}
 		if rl.IsKeyPressed(rl.KeyOne) {
 			galaxy.TimeScale.TimeScale = 1.0 // 1 day per second
@@ -1213,11 +1236,11 @@ func main() {
 
 		// Draw crosshair lines (horizontal and vertical)
 		// Top line
-		rl.DrawRectangle(centerX-reticleThickness/2, centerY-reticleSize-reticleGap, reticleThickness, reticleSize-reticleGap, reticleColor)
+		rl.DrawRectangle(centerX-reticleThickness/2, centerY-reticleSize, reticleThickness, reticleSize-reticleGap, reticleColor)
 		// Bottom line
 		rl.DrawRectangle(centerX-reticleThickness/2, centerY+reticleGap, reticleThickness, reticleSize-reticleGap, reticleColor)
 		// Left line
-		rl.DrawRectangle(centerX-reticleSize-reticleGap, centerY-reticleThickness/2, reticleSize-reticleGap, reticleThickness, reticleColor)
+		rl.DrawRectangle(centerX-reticleSize, centerY-reticleThickness/2, reticleSize-reticleGap, reticleThickness, reticleColor)
 		// Right line
 		rl.DrawRectangle(centerX+reticleGap, centerY-reticleThickness/2, reticleSize-reticleGap, reticleThickness, reticleColor)
 
