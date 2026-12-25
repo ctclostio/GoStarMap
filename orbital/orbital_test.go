@@ -342,3 +342,36 @@ func TestUpdateSimulationTime(t *testing.T) {
 		}
 	})
 }
+
+// longitudeDifference returns the heliocentric ecliptic longitude of planet at
+// timeDays minus wantDeg, in degrees within [-180, 180).
+func longitudeDifference(planet string, timeDays, wantDeg float64) float64 {
+	pos := CalculatePlanetPosition(planet, timeDays)
+	diff := math.Mod(math.Atan2(pos[1], pos[0])*180/math.Pi-wantDeg+540, 360)
+	if diff < 0 {
+		diff += 360
+	}
+	return diff - 180
+}
+
+func TestEarthLongitudeAtSeasons(t *testing.T) {
+	// The Sun's geocentric longitude is 0/90/180 degrees at the equinoxes and
+	// solstice, so Earth's heliocentric longitude is 180 degrees away from it.
+	tests := []struct {
+		name     string
+		timeDays float64 // days since J2000.0
+		wantDeg  float64
+	}{
+		{"March equinox, 2000-03-20 07:35 UT", 78.816, 180},
+		{"June solstice, 2000-06-21 01:48 UT", 171.575, 270},
+		{"September equinox, 2000-09-22 17:28 UT", 265.228, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if diff := longitudeDifference("Earth", tt.timeDays, tt.wantDeg); math.Abs(diff) > 0.05 {
+				t.Errorf("Earth longitude is off by %.3f degrees from %v", diff, tt.wantDeg)
+			}
+		})
+	}
+}
