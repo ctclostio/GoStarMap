@@ -109,13 +109,14 @@ float granulation(vec3 p) {
 
 // Sunspot generation with penumbra and umbra
 float sunspots(vec3 p, float rotation) {
-    // Rotate coordinates for solar rotation
+    // Undo the solar rotation, so the pattern turns from +X towards +Z like the
+    // planets' orbits and spins do in render space
     float s = sin(rotation);
     float c = cos(rotation);
     vec3 rotP = vec3(
-        p.x * c - p.z * s,
+        p.x * c + p.z * s,
         p.y,
-        p.x * s + p.z * c
+        -p.x * s + p.z * c
     );
 
     // Large-scale noise for sunspot locations (low frequency)
