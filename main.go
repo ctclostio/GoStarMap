@@ -553,10 +553,6 @@ const (
 	PlanetSizeScale      = 4.0   // Scale factor for visibility (makes planets 4x larger)
 	PlanetAmbientLight   = 0.12  // Ambient lighting strength (12% to keep dark sides visible)
 	PlanetSunIntensity   = 1.0   // Sun brightness multiplier
-	PlanetSpecularRocky  = 0.1   // Specular strength for rocky planets (subtle)
-	PlanetSpecularGas    = 0.3   // Specular strength for gas giants (more reflective)
-	PlanetShininessRocky = 16.0  // Specular shininess for rocky planets (wider highlight)
-	PlanetShininessGas   = 64.0  // Specular shininess for gas giants (tighter highlight)
 )
 
 // Rendering constants
@@ -825,7 +821,7 @@ func RenderPlanet(planet *PlanetRenderData, params PlanetRenderParams, camera rl
 // Sun position and camera position are uniform across all planets, so we write
 // them once here instead of repeating per-planet inside RenderPlanet.
 // Expected total cost: ~0.64ms for 8 planets @ 1080p (with enhanced lighting).
-func RenderAllPlanets(planetRenderer *PlanetRenderData, planets []Planet, sunPos rl.Vector3, camera rl.Camera3D) {
+func RenderAllPlanets(planetRenderer *PlanetRenderData, planets []Planet, lighting *LightingConfig, sunPos rl.Vector3, camera rl.Camera3D) {
 	if planetRenderer.IsInitialized {
 		rl.SetShaderValue(planetRenderer.Shader, planetRenderer.LocSunPosition,
 			[]float32{sunPos.X, sunPos.Y, sunPos.Z}, rl.ShaderUniformVec3)
@@ -837,15 +833,14 @@ func RenderAllPlanets(planetRenderer *PlanetRenderData, planets []Planet, sunPos
 		// Determine if planet is a gas giant (affects specularity)
 		isGasGiant := p.Name == "Jupiter" || p.Name == "Saturn" || p.Name == "Uranus" || p.Name == "Neptune"
 
-		// Set rendering parameters based on planet type
-		// Note: These can be overridden by the lighting config system
+		// Specular settings come from the active lighting config, by planet type
 		var specular, shininess float32
 		if isGasGiant {
-			specular = PlanetSpecularGas
-			shininess = PlanetShininessGas
+			specular = lighting.SpecularGas
+			shininess = lighting.ShininessGas
 		} else {
-			specular = PlanetSpecularRocky
-			shininess = PlanetShininessRocky
+			specular = lighting.SpecularRocky
+			shininess = lighting.ShininessRocky
 		}
 
 		// Apply size scaling for visibility
@@ -1174,7 +1169,7 @@ func main() {
 		lightingConfig.ApplyToShader(planetRenderer)
 
 		// Draw planets first (before Sun, so Sun glows over them)
-		RenderAllPlanets(planetRenderer, galaxy.Planets, sunPos, camera)
+		RenderAllPlanets(planetRenderer, galaxy.Planets, lightingConfig, sunPos, camera)
 
 		// Constellation lines: subtle rays from the Sun out to each named
 		// star. Helps you see the local stellar neighborhood at a glance.
