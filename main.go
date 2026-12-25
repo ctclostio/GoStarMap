@@ -1235,11 +1235,11 @@ func main() {
 
 		// Draw crosshair lines (horizontal and vertical)
 		// Top line
-		rl.DrawRectangle(centerX-reticleThickness/2, centerY-reticleSize-reticleGap, reticleThickness, reticleSize-reticleGap, reticleColor)
+		rl.DrawRectangle(centerX-reticleThickness/2, centerY-reticleSize, reticleThickness, reticleSize-reticleGap, reticleColor)
 		// Bottom line
 		rl.DrawRectangle(centerX-reticleThickness/2, centerY+reticleGap, reticleThickness, reticleSize-reticleGap, reticleColor)
 		// Left line
-		rl.DrawRectangle(centerX-reticleSize-reticleGap, centerY-reticleThickness/2, reticleSize-reticleGap, reticleThickness, reticleColor)
+		rl.DrawRectangle(centerX-reticleSize, centerY-reticleThickness/2, reticleSize-reticleGap, reticleThickness, reticleColor)
 		// Right line
 		rl.DrawRectangle(centerX+reticleGap, centerY-reticleThickness/2, reticleSize-reticleGap, reticleThickness, reticleColor)
 
