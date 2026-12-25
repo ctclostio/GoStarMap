@@ -53,7 +53,7 @@ type Planet struct {
 	OrbitalElements orbital.OrbitalElements // Keplerian orbital parameters
 
 	// Rotation parameters (NASA Planetary Fact Sheet validated)
-	RotationPeriodDays float64 // Sidereal rotation period (negative if retrograde)
+	RotationPeriodDays float64 // Sidereal rotation period (always positive; a tilt above 90 degrees makes the spin retrograde)
 	AxialTiltDegrees   float64 // Obliquity (axial tilt from orbital plane)
 	CurrentRotation    float64 // Current rotation angle in radians (updated each frame)
 }
@@ -129,16 +129,16 @@ func GenerateGalaxy(targetStars int) *Galaxy {
 		massKg            float64
 		diameterKm        float64
 		description       string
-		rotationDays      float64 // Sidereal rotation period (negative = retrograde)
+		rotationDays      float64 // Sidereal rotation period (positive; tilt > 90 = retrograde)
 		axialTiltDegrees  float64 // Obliquity (axial tilt)
 	}{
 		{"Mercury", 0.115, rl.Gray, 3.3011e23, 4879, "Smallest planet, closest to Sun", 58.646, 0.034},
-		{"Venus", 0.285, rl.Beige, 4.8675e24, 12104, "Hottest planet, thick atmosphere", -243.018, 177.36},  // RETROGRADE
+		{"Venus", 0.285, rl.Beige, 4.8675e24, 12104, "Hottest planet, thick atmosphere", 243.018, 177.36},  // RETROGRADE
 		{"Earth", 0.300, rl.Blue, 5.9724e24, 12742, "Our home, only known life", 0.99727, 23.4393},
 		{"Mars", 0.160, rl.Red, 6.4171e23, 6779, "The Red Planet, has polar ice", 1.02596, 25.19},
 		{"Jupiter", 3.291, rl.Orange, 1.8982e27, 139820, "Largest planet, gas giant", 0.41354, 3.13},      // Now 11x Earth!
 		{"Saturn", 2.742, rl.Gold, 5.6834e26, 116460, "Famous rings, gas giant", 0.44401, 26.73},          // Now 9x Earth!
-		{"Uranus", 1.194, rl.SkyBlue, 8.6810e25, 50724, "Ice giant, tilted axis", -0.71833, 97.77},       // RETROGRADE, sideways!
+		{"Uranus", 1.194, rl.SkyBlue, 8.6810e25, 50724, "Ice giant, tilted axis", 0.71833, 97.77},       // RETROGRADE, sideways!
 		{"Neptune", 1.158, rl.DarkBlue, 1.02413e26, 49244, "Windiest planet, ice giant", 0.67125, 28.32},
 	}
 
@@ -475,7 +475,7 @@ func UpdatePlanetRotations(galaxy *Galaxy) {
 
 		// Calculate rotation angle in radians
 		// rotationAngle = 2π * (time / period)
-		// Negative period (retrograde) automatically gives opposite rotation direction
+		// Retrograde spin comes from an axial tilt above 90 degrees, not from the period's sign
 
 		// IMPORTANT: Normalize rotations FIRST, then multiply by 2π
 		// This prevents floating-point precision loss on long simulations
