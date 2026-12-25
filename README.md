@@ -47,7 +47,8 @@ The window is resizable; the HUD reflows when you drag the edges.
 
 | Key | Action |
 |-----|--------|
-| `WASD` | Move horizontally |
+| `W` / `S` | Move forward / back along the view direction (climbs or dives when looking up or down) |
+| `A` / `D` | Strafe left / right (always level) |
 | `Space` / `Left Ctrl` | Up / down |
 | `Shift` | Speed boost (scales with distance from origin) |
 | Mouse | Look (yaw/pitch, pitch clamped to ±89°) |
