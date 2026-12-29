@@ -938,6 +938,7 @@ func main() {
 	height := flag.Int("height", 1080, "window height in pixels")
 	stars := flag.Int("stars", 100000, "number of procedural background stars")
 	fullscreen := flag.Bool("fullscreen", false, "open in fullscreen mode at the requested resolution")
+	noGrab := flag.Bool("no-grab", false, "do not capture/disable the mouse cursor (hold right-click to look around)")
 	flag.Parse()
 
 	screenWidth := int32(*width)
@@ -1041,7 +1042,11 @@ func main() {
 	fmt.Println("\nNavigate through the solar system and watch planets orbit!")
 	fmt.Println()
 
-	rl.DisableCursor()
+	if !*noGrab {
+		rl.DisableCursor()
+	} else {
+		fmt.Println("Cursor grab disabled (--no-grab): hold right mouse button to look around.")
+	}
 
 	starsRendered := 0
 	showStats := true
@@ -1079,7 +1084,12 @@ func main() {
 		moveStep := cameraSpeed * frameScale
 
 		// Mouse look — update yaw/pitch and clamp pitch to avoid the pole singularity.
+		// In --no-grab mode, only look while right mouse button is held so the
+		// OS cursor stays unlocked and visible.
 		mouseDelta := rl.GetMouseDelta()
+		if *noGrab && !rl.IsMouseButtonDown(rl.MouseButtonRight) {
+			mouseDelta = rl.Vector2{}
+		}
 		// Yaw grows counter-clockwise seen from above (+Z towards +X), so turning right lowers it.
 		yaw -= mouseDelta.X * mouseSensitivity
 		pitch -= mouseDelta.Y * mouseSensitivity // mouse up = look up

@@ -19,6 +19,32 @@ Real-time 3D solar system and procedural-galaxy simulator in Go, using raylib fo
   - Linux: `build-essential`, plus `libgl1-mesa-dev libxi-dev libxcursor-dev libxrandr-dev libxinerama-dev libx11-dev libwayland-dev libxkbcommon-dev`
   - macOS: Xcode command-line tools
 
+## Unreal Engine 5.8 Frontend & Ephemeris Server
+
+A photorealistic **Unreal Engine 5.8.3** frontend (`unreal/GoStarMapUE.uproject`) is driven by GoStarMap's pure-Go physics backend at a true 1:1 uniform scale (`100 km = 1 UE cm`) with real NASA / Solar System Scope 2K/8K textures (CC BY 4.0 — see `assets/textures/ATTRIBUTION.md`), real J2000 star astrometry, Saturn/Uranus rings with shadows, Earth clouds/night lights/ocean glint, atmospheres, and Asteroid/Kuiper belts with Kirkwood gaps.
+
+```bash
+# Build the Go physics HTTP server
+go build -o cmd/ephemeris-server/ephemeris-server.exe ./cmd/ephemeris-server
+
+# Rebuild assets/level & render offscreen hero shots in UE 5.8
+UnrealEditor-Cmd.exe unreal/GoStarMapUE.uproject \
+  -ExecutePythonScript=unreal/Scripts/build_solar_system.py \
+  -unattended -nop4 -nosplash -NoSound
+
+# Or open unreal/GoStarMapUE.uproject in Unreal Editor 5.8 and run in the Python console:
+#   import sys; sys.path.append(r"x:/Sandbox/GoStarMap/unreal/Scripts")
+#   import live_bridge
+#   live_bridge.start(speed_days_per_sec=1.0, mode="nbody", light_time=True)
+#   live_bridge.focus("Saturn")
+```
+
+The standalone Go/raylib app also supports `--no-grab` (hold right-click to look around without disabling the OS cursor):
+
+```bash
+./gostarmap --no-grab
+```
+
 ## Build and run
 
 ```bash

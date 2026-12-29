@@ -28,3 +28,11 @@ GoStarMap
 # OS
 .DS_Store
 Thumbs.db
+
+# Unreal Engine generated directories
+unreal/Saved/
+unreal/Intermediate/
+unreal/DerivedDataCache/
+unreal/Binaries/
+unreal/.vs/
+unreal/*.sln
