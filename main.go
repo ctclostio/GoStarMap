@@ -171,7 +171,6 @@ func GenerateGalaxy(targetStars int) *Galaxy {
 	}
 
 	// 2. Add nearby named stars
-	const lyScale = 50.0
 	nearbyStars := []struct {
 		name    string
 		x, y, z float64 // in light-years
@@ -189,7 +188,7 @@ func GenerateGalaxy(targetStars int) *Galaxy {
 	}
 
 	for _, s := range nearbyStars {
-		g.AddNamedStar(s.name, s.x*lyScale, s.y*lyScale, s.z*lyScale, s.mag, s.stype)
+		g.AddNamedStar(s.name, s.x*LYScale, s.y*LYScale, s.z*LYScale, s.mag, s.stype)
 	}
 
 	fmt.Printf("Added %d named stars\n", len(g.Stars))
@@ -299,16 +298,20 @@ func RenderStarLOD(star Star, cameraPos rl.Vector3) {
 	// Use precomputed color from Star struct (set during generation)
 	color := star.Color
 
-	// Brightness factor based on magnitude (lower magnitude = brighter)
-	brightnessFactor := float32(math.Pow(2.512, float64(-star.Magnitude/5.0)))
-	if brightnessFactor > 1.0 {
-		brightnessFactor = 1.0
+	// Brightness factor based on magnitude (lower magnitude = brighter).
+	// A square-root lift keeps faint procedural disk stars legible as 1px
+	// points against black space.
+	rawBrightness := float32(math.Pow(2.512, float64(-star.Magnitude/5.0)))
+	if rawBrightness > 1.0 {
+		rawBrightness = 1.0
 	}
+	brightnessFactor := float32(math.Sqrt(float64(rawBrightness)))
 
 	// Adjust color brightness
-	color.R = uint8(float32(color.R) * (0.3 + 0.7*brightnessFactor))
-	color.G = uint8(float32(color.G) * (0.3 + 0.7*brightnessFactor))
-	color.B = uint8(float32(color.B) * (0.3 + 0.7*brightnessFactor))
+	scale := 0.45 + 0.55*brightnessFactor
+	color.R = uint8(float32(color.R) * scale)
+	color.G = uint8(float32(color.G) * scale)
+	color.B = uint8(float32(color.B) * scale)
 
 	// LOD levels based on distance - much more aggressive
 	switch {
@@ -383,9 +386,13 @@ func CheckTargeting(camera rl.Camera3D, planets []Planet, sunPos rl.Vector3) (*P
 
 // DrawCelestialInfo displays information about a targeted celestial body
 func DrawCelestialInfo(screenWidth, screenHeight int32, planet *Planet, isSun bool) {
-	// Position the info box in the lower right quadrant
+	// Position the info box in the lower right quadrant, stacking it above the
+	// time control box on narrow windows so the two panels never overlap.
 	boxX := screenWidth - int32(UIInfoBoxWidth) - 20 // 20px margin
 	boxY := screenHeight - int32(UIInfoBoxHeight) - 20
+	if screenWidth < UITimeBoxWidth+UIInfoBoxWidth+40 {
+		boxY = screenHeight - int32(UITimeBoxHeight) - int32(UIInfoBoxHeight) - 20
+	}
 
 	// Draw semi-transparent background
 	rl.DrawRectangle(boxX, boxY, UIInfoBoxWidth, UIInfoBoxHeight, rl.NewColor(0, 0, 0, 200))
@@ -513,9 +520,12 @@ func UpdatePlanetRotations(galaxy *Galaxy) {
 // never actually used at the call site; it has been removed. The GLSL files
 // in shaders/ remain in case bloom is reintroduced later.
 type SunRenderData struct {
-	Shader        rl.Shader
-	SunRadius     float32
-	IsInitialized bool
+	Shader            rl.Shader
+	SunRadius         float32
+	LocCameraPosition int32
+	LocTime           int32
+	LocSunRadius      int32
+	IsInitialized     bool
 }
 
 // PlanetRenderData contains resources for planet lighting system
@@ -564,11 +574,10 @@ const (
 	// True scale would be 7,030 units/AU (215 Sun radii per AU)
 	// Using compressed scale for better navigation and visibility
 	AUScale = 150.0 // Units per AU - keeps planets visible and navigable
+	LYScale = 50.0  // Units per light-year for nearby named stars
 
 	// Planet rendering parameters
-	PlanetSizeScale    = 4.0  // Scale factor for visibility (makes planets 4x larger)
-	PlanetAmbientLight = 0.12 // Ambient lighting strength (12% to keep dark sides visible)
-	PlanetSunIntensity = 1.0  // Sun brightness multiplier
+	PlanetSizeScale = 4.0 // Scale factor for visibility (makes planets 4x larger)
 )
 
 // Rendering constants
@@ -598,7 +607,7 @@ const (
 // UI Constants
 const (
 	UIInfoBoxWidth     = 400
-	UIInfoBoxHeight    = 320
+	UIInfoBoxHeight    = 250
 	UIReticleSize      = 10
 	UIReticleThickness = 2
 	UIReticleGap       = 4
@@ -636,6 +645,9 @@ func InitSunRenderer(screenWidth, screenHeight int32) (*SunRenderData, error) {
 		return nil, fmt.Errorf("failed to load Sun shader")
 	}
 	sun.Shader = sunShader
+	sun.LocCameraPosition = rl.GetShaderLocation(sunShader, "cameraPosition")
+	sun.LocTime = rl.GetShaderLocation(sunShader, "time")
+	sun.LocSunRadius = rl.GetShaderLocation(sunShader, "sunRadius")
 
 	sun.IsInitialized = true
 	fmt.Println("Sun renderer initialized successfully")
@@ -677,15 +689,10 @@ func RenderSun(sun *SunRenderData, camera rl.Camera3D, time float32) {
 		sphereSlices = 16
 	}
 
-	// Set shader uniforms
-	cameraLoc := rl.GetShaderLocation(sun.Shader, "cameraPosition")
-	rl.SetShaderValue(sun.Shader, cameraLoc, []float32{camera.Position.X, camera.Position.Y, camera.Position.Z}, rl.ShaderUniformVec3)
-
-	timeLoc := rl.GetShaderLocation(sun.Shader, "time")
-	rl.SetShaderValue(sun.Shader, timeLoc, []float32{time}, rl.ShaderUniformFloat)
-
-	radiusLoc := rl.GetShaderLocation(sun.Shader, "sunRadius")
-	rl.SetShaderValue(sun.Shader, radiusLoc, []float32{sun.SunRadius}, rl.ShaderUniformFloat)
+	// Set shader uniforms using cached locations
+	rl.SetShaderValue(sun.Shader, sun.LocCameraPosition, []float32{camera.Position.X, camera.Position.Y, camera.Position.Z}, rl.ShaderUniformVec3)
+	rl.SetShaderValue(sun.Shader, sun.LocTime, []float32{time}, rl.ShaderUniformFloat)
+	rl.SetShaderValue(sun.Shader, sun.LocSunRadius, []float32{sun.SunRadius}, rl.ShaderUniformFloat)
 
 	// Render Sun with custom shader
 	rl.BeginShaderMode(sun.Shader)
@@ -910,11 +917,18 @@ func teleport(camera *rl.Camera3D, planet *Planet, targetingSun bool, yaw, pitch
 	dir = rl.Vector3Normalize(dir)
 	camera.Position = rl.Vector3Add(targetPos, rl.Vector3Scale(dir, standoff))
 
-	// Re-aim at the target.
+	// Re-aim at the target. Clamp Y so float rounding can never feed Asin
+	// a value outside [-1, 1] and turn pitch into NaN.
 	fwd := rl.Vector3Normalize(rl.Vector3Subtract(targetPos, camera.Position))
 	camera.Target = rl.Vector3Add(camera.Position, fwd)
 	newYaw := float32(math.Atan2(float64(fwd.X), float64(fwd.Z)))
-	newPitch := float32(math.Asin(float64(fwd.Y)))
+	clampedY := float64(fwd.Y)
+	if clampedY > 1.0 {
+		clampedY = 1.0
+	} else if clampedY < -1.0 {
+		clampedY = -1.0
+	}
+	newPitch := float32(math.Asin(clampedY))
 	return newYaw, newPitch
 }
 
@@ -928,6 +942,12 @@ func main() {
 
 	screenWidth := int32(*width)
 	screenHeight := int32(*height)
+	if screenWidth <= 0 {
+		screenWidth = 1920
+	}
+	if screenHeight <= 0 {
+		screenHeight = 1080
+	}
 
 	// Allow the user to resize the window at runtime; we re-query screen
 	// dimensions every frame so the HUD reflows.
@@ -1045,9 +1065,18 @@ func main() {
 		screenWidth = int32(rl.GetScreenWidth())
 		screenHeight = int32(rl.GetScreenHeight())
 
+		// Query frame delta once and clamp spikes (e.g. window drags) so camera
+		// movement and lighting tuning stay consistent across refresh rates.
+		frameTime := rl.GetFrameTime()
+		if frameTime > 0.1 {
+			frameTime = 0.1
+		}
+		frameScale := frameTime * 60.0
+
 		// Check if shift is held for speed boost
 		shiftHeld := rl.IsKeyDown(rl.KeyLeftShift) || rl.IsKeyDown(rl.KeyRightShift)
 		cameraSpeed := GetCameraSpeed(camera, shiftHeld)
+		moveStep := cameraSpeed * frameScale
 
 		// Mouse look — update yaw/pitch and clamp pitch to avoid the pole singularity.
 		mouseDelta := rl.GetMouseDelta()
@@ -1077,22 +1106,22 @@ func main() {
 
 		// Movement — only Position moves; Target is rebuilt from forward below.
 		if rl.IsKeyDown(rl.KeyW) {
-			camera.Position = rl.Vector3Add(camera.Position, rl.Vector3Scale(forward, cameraSpeed))
+			camera.Position = rl.Vector3Add(camera.Position, rl.Vector3Scale(forward, moveStep))
 		}
 		if rl.IsKeyDown(rl.KeyS) {
-			camera.Position = rl.Vector3Subtract(camera.Position, rl.Vector3Scale(forward, cameraSpeed))
+			camera.Position = rl.Vector3Subtract(camera.Position, rl.Vector3Scale(forward, moveStep))
 		}
 		if rl.IsKeyDown(rl.KeyD) {
-			camera.Position = rl.Vector3Add(camera.Position, rl.Vector3Scale(right, cameraSpeed))
+			camera.Position = rl.Vector3Add(camera.Position, rl.Vector3Scale(right, moveStep))
 		}
 		if rl.IsKeyDown(rl.KeyA) {
-			camera.Position = rl.Vector3Subtract(camera.Position, rl.Vector3Scale(right, cameraSpeed))
+			camera.Position = rl.Vector3Subtract(camera.Position, rl.Vector3Scale(right, moveStep))
 		}
 		if rl.IsKeyDown(rl.KeySpace) {
-			camera.Position.Y += cameraSpeed
+			camera.Position.Y += moveStep
 		}
 		if rl.IsKeyDown(rl.KeyLeftControl) {
-			camera.Position.Y -= cameraSpeed
+			camera.Position.Y -= moveStep
 		}
 		camera.Target = rl.Vector3Add(camera.Position, forward)
 
@@ -1102,7 +1131,7 @@ func main() {
 		}
 
 		// Update lighting configuration with keyboard controls
-		lightingChanged := lightingConfig.UpdateWithKeyboard()
+		lightingChanged := lightingConfig.UpdateWithKeyboard(frameTime)
 		if lightingChanged {
 			fmt.Printf("Lighting changed - Preset: %s\n", lightingConfig.CurrentPreset)
 		}
@@ -1164,7 +1193,6 @@ func main() {
 		}
 
 		// Update simulation time
-		frameTime := rl.GetFrameTime() // Real seconds elapsed this frame
 		orbital.UpdateSimulationTime(&galaxy.TimeScale, float64(frameTime))
 
 		// Skip Kepler resolves while paused — positions are unchanged.
@@ -1331,7 +1359,13 @@ func main() {
 			distFromSun := math.Sqrt(float64(camera.Position.X*camera.Position.X +
 				camera.Position.Y*camera.Position.Y +
 				camera.Position.Z*camera.Position.Z))
-			rl.DrawText(fmt.Sprintf("Distance from Sol: %.1f light-years", distFromSun/50.0), 10, yPos, 14, rl.DarkGray)
+			var distLabel string
+			if distFromSun < 50.0*AUScale {
+				distLabel = fmt.Sprintf("Distance from Sol: %.2f AU", distFromSun/AUScale)
+			} else {
+				distLabel = fmt.Sprintf("Distance from Sol: %.1f light-years (galactic scale)", distFromSun/LYScale)
+			}
+			rl.DrawText(distLabel, 10, yPos, 14, rl.DarkGray)
 			yPos += 25
 
 			// Lighting information

@@ -17,7 +17,7 @@ import (
 // Usage:
 //   config := NewLightingConfig()
 //   config.ApplyPreset(PresetCinematic)
-//   config.UpdateWithKeyboard()  // In main loop
+//   config.UpdateWithKeyboard(dt)  // In main loop
 //   config.ApplyToShader(planetRenderer)
 
 // LightingConfig stores all tunable lighting parameters
@@ -244,11 +244,13 @@ func (lc *LightingConfig) ApplyPreset(preset PresetType) {
 // KEYBOARD CONTROLS
 // ============================================================================
 
-// UpdateWithKeyboard handles runtime lighting adjustments
-// Call this in the main loop before rendering
-// Returns true if any parameters changed (for UI feedback)
-func (lc *LightingConfig) UpdateWithKeyboard() bool {
+// UpdateWithKeyboard handles runtime lighting adjustments.
+// Call this in the main loop before rendering with frame delta seconds dt so
+// held keys adjust at a consistent rate across refresh rates.
+// Returns true if any parameters changed (for UI feedback).
+func (lc *LightingConfig) UpdateWithKeyboard(dt float32) bool {
 	changed := false
+	frameScale := dt * 60.0
 
 	// Quick preset switching (Number keys 6-9, 0)
 	if rl.IsKeyPressed(rl.KeySix) {
@@ -277,10 +279,11 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 	if rl.IsKeyDown(rl.KeyLeftShift) || rl.IsKeyDown(rl.KeyRightShift) {
 		speedMultiplier = 3.0
 	}
+	step := speedMultiplier * frameScale
 
 	// Sun Intensity: L/K keys
 	if rl.IsKeyDown(rl.KeyL) {
-		lc.SunIntensity += 0.02 * speedMultiplier
+		lc.SunIntensity += 0.02 * step
 		if lc.SunIntensity > 3.0 {
 			lc.SunIntensity = 3.0
 		}
@@ -288,7 +291,7 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 		changed = true
 	}
 	if rl.IsKeyDown(rl.KeyK) {
-		lc.SunIntensity -= 0.02 * speedMultiplier
+		lc.SunIntensity -= 0.02 * step
 		if lc.SunIntensity < 0.5 {
 			lc.SunIntensity = 0.5
 		}
@@ -298,7 +301,7 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 
 	// Ambient Strength: O/I keys
 	if rl.IsKeyDown(rl.KeyO) {
-		lc.AmbientStrength += 0.005 * speedMultiplier
+		lc.AmbientStrength += 0.005 * step
 		if lc.AmbientStrength > 0.3 {
 			lc.AmbientStrength = 0.3
 		}
@@ -306,7 +309,7 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 		changed = true
 	}
 	if rl.IsKeyDown(rl.KeyI) {
-		lc.AmbientStrength -= 0.005 * speedMultiplier
+		lc.AmbientStrength -= 0.005 * step
 		if lc.AmbientStrength < 0.0 {
 			lc.AmbientStrength = 0.0
 		}
@@ -330,7 +333,7 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 
 	// Terminator Softness: T/Y keys
 	if rl.IsKeyDown(rl.KeyT) {
-		lc.TerminatorSoftness += 0.005 * speedMultiplier
+		lc.TerminatorSoftness += 0.005 * step
 		if lc.TerminatorSoftness > 0.3 {
 			lc.TerminatorSoftness = 0.3
 		}
@@ -338,7 +341,7 @@ func (lc *LightingConfig) UpdateWithKeyboard() bool {
 		changed = true
 	}
 	if rl.IsKeyDown(rl.KeyY) {
-		lc.TerminatorSoftness -= 0.005 * speedMultiplier
+		lc.TerminatorSoftness -= 0.005 * step
 		if lc.TerminatorSoftness < 0.0 {
 			lc.TerminatorSoftness = 0.0
 		}

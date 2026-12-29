@@ -13,7 +13,7 @@ go vet ./...
 go test ./orbital/... ./internal/...  # only the headless-friendly subpackages
 ```
 
-Dependency: `github.com/gen2brain/raylib-go/raylib` v0.55.1 via the **purego** loader, not cgo — the binary dlopens `raylib.dll` (Windows) / `libraylib.so` / `libraylib.dylib` at runtime. First build needs a C compiler regardless (Go's runtime). Go 1.21.
+Dependency: `github.com/gen2brain/raylib-go/raylib` v0.55.1 via **cgo** (on Linux it compiles both X11 and Wayland GLFW backends unless `-tags x11` is set, so `libwayland-dev` and `libxkbcommon-dev` are needed alongside the X11/GL dev headers). Requires a C compiler. Go 1.21.
 
 ## Architecture
 
@@ -23,12 +23,12 @@ One Go module with three packages:
 - **`orbital`**: Newton-Raphson Kepler solver, `OrbitalElementsToPosition`, JPL Horizons J2000.0 element tables, `TimeScaleInfo` + `UpdateSimulationTime`, `PositionToRenderUnits`. Has its own tests.
 - **`internal/celestial`**: `SpectralType` + Morgan-Keenan constants, `RandomType` (observed-distribution sampler), `FormatNumber`. Pure Go, no raylib import — split out so `go test` can run without raylib on the path. Has its own tests.
 
-`shaders/` contains GLSL: `sun.vs/fs`, `planet.vs/fs`, `planet_enhanced.fs` (preferred — `InitPlanetRenderer` falls back to `planet.fs` if it fails to load), `default.vs`. The `bloom_*.fs` files exist but their loader was removed when the dead bloom pipeline was deleted; they're staged for a future re-implementation.
+`shaders/` contains GLSL: `sun.vs/fs` (LDR-mapped procedural granulation/sunspots/chromosphere), `planet.vs/fs`, `planet_enhanced.fs` (preferred — `InitPlanetRenderer` falls back to `planet.fs` if it fails to load), `default.vs`. The `bloom_*.fs` files exist but their loader was removed when the dead bloom pipeline was deleted; they're staged for a future re-implementation.
 
 ## Coordinate and scale conventions (easy to break)
 
 - Astronomy uses **Z-up**, raylib uses **Y-up**. `orbital.PositionToRenderUnits` swaps Y↔Z on output. Anything that bridges orbital math and raylib coordinates must go through it.
-- `AUScale = 150.0` render units per AU. Stars are scaled by `lyScale = 50.0` units per light-year (local const in `GenerateGalaxy`). The Sun sits at the origin with radius `SunRadiusUnits = 32.7` — *not* physically self-consistent with the AU scale, deliberately, for navigability.
+- `AUScale = 150.0` render units per AU. Stars are scaled by `LYScale = 50.0` units per light-year. The Sun sits at the origin with radius `SunRadiusUnits = 32.7` — *not* physically self-consistent with the AU scale, deliberately, for navigability. Note that because of this dual scale, nearby named stars (`4.24–11.9 ly` → `212–646` units) sit closer to the origin than the outer planets (`Jupiter`–`Neptune`).
 - Simulation time is days since the **J2000.0 epoch** (Jan 1 2000, 12:00 TT). `TimeScale.TimeScale` is sim-days per real-second and may be **negative** (reverse time). The `[/]` clamp uses `|TimeScale|`. The `J` key resets `SimulationDays` to 0.
 
 ## Camera

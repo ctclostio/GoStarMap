@@ -16,7 +16,7 @@ Real-time 3D solar system and procedural-galaxy simulator in Go, using raylib fo
 - Go 1.21+
 - A C compiler (raylib-go uses cgo)
   - Windows: MinGW-w64 or MSVC
-  - Linux: `build-essential`, plus `libgl1-mesa-dev libxi-dev libxcursor-dev libxrandr-dev libxinerama-dev`
+  - Linux: `build-essential`, plus `libgl1-mesa-dev libxi-dev libxcursor-dev libxrandr-dev libxinerama-dev libx11-dev libwayland-dev libxkbcommon-dev`
   - macOS: Xcode command-line tools
 
 ## Build and run
