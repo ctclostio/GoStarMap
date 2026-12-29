@@ -109,13 +109,14 @@ float granulation(vec3 p) {
 
 // Sunspot generation with penumbra and umbra
 float sunspots(vec3 p, float rotation) {
-    // Rotate coordinates for solar rotation
+    // Undo the solar rotation, so the pattern turns from +X towards +Z like the
+    // planets' orbits and spins do in render space
     float s = sin(rotation);
     float c = cos(rotation);
     vec3 rotP = vec3(
-        p.x * c - p.z * s,
+        p.x * c + p.z * s,
         p.y,
-        p.x * s + p.z * c
+        -p.x * s + p.z * c
     );
 
     // Large-scale noise for sunspot locations (low frequency)
@@ -139,8 +140,10 @@ float sunspots(vec3 p, float rotation) {
 
 void main()
 {
-    // Normalize the normal vector
-    vec3 N = normalize(fragNormal);
+    // The Sun is a sphere centred on the origin, so its normal is the direction
+    // of the surface point. fragNormal can't be used: DrawSphereEx emits no
+    // per-vertex normals, so it is the same constant over the whole sphere.
+    vec3 N = normalize(fragPosition);
 
     // View direction from surface to camera
     vec3 V = normalize(cameraPosition - fragPosition);
@@ -151,7 +154,7 @@ void main()
     // Physical basis: We see deeper (hotter) layers at center,
     // only cooler upper layers at limb
     // Use abs() so both hemispheres appear equally bright (Sun is self-luminous)
-    float cosTheta = abs(dot(N, V));
+    float cosTheta = min(abs(dot(N, V)), 1.0);  // rounding can exceed 1.0, and pow() needs 1.0 - cosTheta >= 0
 
     // Limb darkening coefficient (tuned for realistic appearance)
     // Uses polynomial approximation to solar limb darkening law

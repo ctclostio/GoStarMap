@@ -91,7 +91,7 @@ The window is resizable; the HUD reflows when you drag the edges.
 ```bash
 go test ./orbital/... ./internal/...   # pure-Go subpackages — no raylib needed
 go vet ./...
-golangci-lint run                      # config in .golangci.yml
+golangci-lint run                      # config in .golangci.yml; needs v1.x (CI pins v1.61)
 ```
 
 Tests in `package main` can't run in a headless environment because raylib-go's

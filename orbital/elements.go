@@ -5,13 +5,13 @@ import "math"
 // OrbitalElements contains Keplerian orbital parameters
 // All angles are in radians internally, but typically specified in degrees
 type OrbitalElements struct {
-	SemiMajorAxis         float64 // a (AU)
-	Eccentricity          float64 // e (dimensionless, 0-1)
-	Inclination           float64 // i (radians)
+	SemiMajorAxis          float64 // a (AU)
+	Eccentricity           float64 // e (dimensionless, 0-1)
+	Inclination            float64 // i (radians)
 	LongitudeAscendingNode float64 // Ω (radians)
-	ArgumentOfPeriapsis   float64 // ω (radians)
-	MeanAnomalyAtEpoch    float64 // M₀ (radians at J2000.0 epoch)
-	OrbitalPeriod         float64 // T (days)
+	ArgumentOfPeriapsis    float64 // ω (radians)
+	MeanAnomalyAtEpoch     float64 // M₀ (radians at J2000.0 epoch)
+	OrbitalPeriod          float64 // T (days)
 }
 
 // OrbitalState represents a body's position and velocity at a specific time
@@ -109,11 +109,11 @@ func GetPlanetaryElements(planetName string) OrbitalElements {
 
 	// Default to circular orbit at 1 AU if planet not found
 	return OrbitalElements{
-		SemiMajorAxis:       1.0,
-		Eccentricity:        0.0,
-		Inclination:         0.0,
-		OrbitalPeriod:       365.25,
-		MeanAnomalyAtEpoch:  0.0,
+		SemiMajorAxis:      1.0,
+		Eccentricity:       0.0,
+		Inclination:        0.0,
+		OrbitalPeriod:      365.25,
+		MeanAnomalyAtEpoch: 0.0,
 	}
 }
 

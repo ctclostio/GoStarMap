@@ -21,7 +21,11 @@ const (
 // RandomType returns a spectral type drawn from observed Milky Way ratios:
 // O 0.003%, B 0.13%, A 0.6%, F 3%, G 7.6%, K 12.1%, M ~76.6%.
 func RandomType() SpectralType {
-	r := rand.Float32()
+	return typeForDraw(rand.Float32())
+}
+
+// typeForDraw maps a uniform draw from [0, 1) to its spectral type.
+func typeForDraw(r float32) SpectralType {
 	switch {
 	case r < 0.00003:
 		return TypeO

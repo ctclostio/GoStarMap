@@ -9,13 +9,13 @@
 // Memory: 8 bytes per planet per frame (rotationAngle + axialTilt uniforms)
 //
 // Rotation Strategy:
-// 1. Apply axial tilt rotation (orient rotation axis)
-// 2. Apply rotation around tilted Y-axis
+// 1. Apply rotation around the local Y-axis
+// 2. Apply axial tilt rotation (orient rotation axis)
 // 3. Transform to world space for lighting
 //
 // This handles:
-// - Normal rotation (positive period)
-// - Retrograde rotation (negative period)
+// - Normal rotation (tilt below 90°)
+// - Retrograde rotation (tilt above 90° turns the pole over)
 // - Axial tilt (Uranus rotating on its side at 97.77°)
 // ============================================================================
 
@@ -76,20 +76,20 @@ void main()
     // 1. APPLY ROTATION IN LOCAL SPACE
     // ========================================================================
     // We rotate vertices BEFORE world transformation to handle planet spin
-    // Order: tilt axis -> rotate around tilted axis
+    // Order: spin around local Y-axis -> tilt the spinning planet
 
     // Build axial tilt rotation matrix
     // This tilts the planet's rotation axis (e.g., Uranus tilted 97.77°)
     mat3 tiltMatrix = rotateX(axialTilt);
 
-    // Build rotation matrix around tilted Y-axis
+    // Build rotation matrix around the local Y-axis
     // This is the actual planet spin
     mat3 spinMatrix = rotateY(rotationAngle);
 
-    // Combine rotations: first tilt, then spin
-    // Matrix multiplication order: spin * tilt
-    // (Right-to-left: tilt is applied first, then spin around tilted axis)
-    mat3 rotationMatrix = spinMatrix * tiltMatrix;
+    // Combine rotations: first spin, then tilt
+    // Matrix multiplication order: tilt * spin
+    // (Right-to-left: spin is applied first, so the tilted axis stays fixed)
+    mat3 rotationMatrix = tiltMatrix * spinMatrix;
 
     // Apply rotation to vertex position
     vec3 rotatedPosition = rotationMatrix * vertexPosition;

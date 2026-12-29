@@ -17,7 +17,7 @@ Dependency: `github.com/gen2brain/raylib-go/raylib` v0.55.1 via the **purego** l
 
 ## Architecture
 
-Three Go modules in this repo:
+One Go module with three packages:
 
 - **`package main`** (root): `main.go` (~1300 lines) holds types (`Star` / `Planet` / `Galaxy`), `GenerateGalaxy(targetStars int)` (procedural 100k-star galactic disk + bulge + spiral arms, plus 8 planets and 9 hand-placed named stars), the Sun and planet shader renderers, star LOD, camera/input via yaw+pitch scalars, `CheckTargeting` reticle hit-testing, the `teleport` helper, and the main game loop. `lighting_config.go` holds `LightingConfig`, the `lightingPresets` map, keyboard hot-reload, and `ApplyToShader` (which uses uniform locations cached on `PlanetRenderData`).
 - **`orbital`**: Newton-Raphson Kepler solver, `OrbitalElementsToPosition`, JPL Horizons J2000.0 element tables, `TimeScaleInfo` + `UpdateSimulationTime`, `PositionToRenderUnits`. Has its own tests.

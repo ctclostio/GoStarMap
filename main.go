@@ -47,22 +47,22 @@ type Planet struct {
 	X, Y, Z         float64
 	Radius          float32
 	Color           rl.Color
-	MassKg          float64         // Mass in kilograms
-	DiameterKm      float64         // Diameter in kilometers
-	Description     string          // Brief description
+	MassKg          float64                 // Mass in kilograms
+	DiameterKm      float64                 // Diameter in kilometers
+	Description     string                  // Brief description
 	OrbitalElements orbital.OrbitalElements // Keplerian orbital parameters
 
 	// Rotation parameters (NASA Planetary Fact Sheet validated)
-	RotationPeriodDays float64 // Sidereal rotation period (negative if retrograde)
+	RotationPeriodDays float64 // Sidereal rotation period (always positive; a tilt above 90 degrees makes the spin retrograde)
 	AxialTiltDegrees   float64 // Obliquity (axial tilt from orbital plane)
 	CurrentRotation    float64 // Current rotation angle in radians (updated each frame)
 }
 
 // Galaxy contains all celestial objects and simulation time
 type Galaxy struct {
-	Stars        []Star
-	Planets      []Planet
-	TimeScale    orbital.TimeScaleInfo // Simulation time control
+	Stars     []Star
+	Planets   []Planet
+	TimeScale orbital.TimeScaleInfo // Simulation time control
 }
 
 // NewGalaxy creates a new galaxy with initial time set to J2000.0 epoch
@@ -71,7 +71,7 @@ func NewGalaxy() *Galaxy {
 		Stars:   make([]Star, 0),
 		Planets: make([]Planet, 0),
 		TimeScale: orbital.TimeScaleInfo{
-			SimulationDays: 0.0,    // Start at J2000.0 epoch (January 1, 2000, 12:00 TT)
+			SimulationDays: 0.0,            // Start at J2000.0 epoch (January 1, 2000, 12:00 TT)
 			TimeScale:      365.256 / 60.0, // Default: Earth completes orbit in 60 seconds
 			IsPaused:       false,
 		},
@@ -123,22 +123,22 @@ func GenerateGalaxy(targetStars int) *Galaxy {
 	// Data validated against JPL Horizons System and NASA Planetary Fact Sheets (2025-10-31)
 	// Radii now NASA-accurate! Jupiter is 11x Earth, Saturn is 9x Earth
 	planets := []struct {
-		name              string
-		radius            float32 // Render radius (NASA-validated relative sizes)
-		color             rl.Color
-		massKg            float64
-		diameterKm        float64
-		description       string
-		rotationDays      float64 // Sidereal rotation period (negative = retrograde)
-		axialTiltDegrees  float64 // Obliquity (axial tilt)
+		name             string
+		radius           float32 // Render radius (NASA-validated relative sizes)
+		color            rl.Color
+		massKg           float64
+		diameterKm       float64
+		description      string
+		rotationDays     float64 // Sidereal rotation period (positive; tilt > 90 = retrograde)
+		axialTiltDegrees float64 // Obliquity (axial tilt)
 	}{
 		{"Mercury", 0.115, rl.Gray, 3.3011e23, 4879, "Smallest planet, closest to Sun", 58.646, 0.034},
-		{"Venus", 0.285, rl.Beige, 4.8675e24, 12104, "Hottest planet, thick atmosphere", -243.018, 177.36},  // RETROGRADE
+		{"Venus", 0.285, rl.Beige, 4.8675e24, 12104, "Hottest planet, thick atmosphere", 243.018, 177.36}, // RETROGRADE
 		{"Earth", 0.300, rl.Blue, 5.9724e24, 12742, "Our home, only known life", 0.99727, 23.4393},
 		{"Mars", 0.160, rl.Red, 6.4171e23, 6779, "The Red Planet, has polar ice", 1.02596, 25.19},
-		{"Jupiter", 3.291, rl.Orange, 1.8982e27, 139820, "Largest planet, gas giant", 0.41354, 3.13},      // Now 11x Earth!
-		{"Saturn", 2.742, rl.Gold, 5.6834e26, 116460, "Famous rings, gas giant", 0.44401, 26.73},          // Now 9x Earth!
-		{"Uranus", 1.194, rl.SkyBlue, 8.6810e25, 50724, "Ice giant, tilted axis", -0.71833, 97.77},       // RETROGRADE, sideways!
+		{"Jupiter", 3.291, rl.Orange, 1.8982e27, 139820, "Largest planet, gas giant", 0.41354, 3.13}, // Now 11x Earth!
+		{"Saturn", 2.742, rl.Gold, 5.6834e26, 116460, "Famous rings, gas giant", 0.44401, 26.73},     // Now 9x Earth!
+		{"Uranus", 1.194, rl.SkyBlue, 8.6810e25, 50724, "Ice giant, tilted axis", 0.71833, 97.77},    // RETROGRADE, sideways!
 		{"Neptune", 1.158, rl.DarkBlue, 1.02413e26, 49244, "Windiest planet, ice giant", 0.67125, 28.32},
 	}
 
@@ -281,9 +281,9 @@ func GetCameraSpeed(camera rl.Camera3D, shiftHeld bool) float32 {
 		camera.Position.Z*camera.Position.Z)))
 
 	if dist < CameraDistThreshold {
-		return baseSpeed * float32(CameraSpeedBoost)  // 3x boost for close range
+		return baseSpeed * float32(CameraSpeedBoost) // 3x boost for close range
 	}
-	return baseSpeed + dist*float32(CameraDistBoost)  // Distance-based boost for far range
+	return baseSpeed + dist*float32(CameraDistBoost) // Distance-based boost for far range
 }
 
 // RenderStarLOD renders a star with level-of-detail based on camera distance
@@ -385,19 +385,19 @@ func DrawCelestialInfo(screenWidth, screenHeight int32, planet *Planet, isSun bo
 		rl.DrawText("Our Star", boxX+15, yOffset, 16, rl.Gray)
 		yOffset += 25
 
-		rl.DrawText(fmt.Sprintf("Mass: 1.989 x 10^30 kg"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Mass: 1.989 x 10^30 kg", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Diameter: 1,392,700 km"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Diameter: 1,392,700 km", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Type: G-type main-sequence star"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Type: G-type main-sequence star", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Age: ~4.6 billion years"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Age: ~4.6 billion years", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 20
 
-		rl.DrawText(fmt.Sprintf("Temperature: 5,778 K (surface)"), boxX+15, yOffset, 14, rl.RayWhite)
+		rl.DrawText("Temperature: 5,778 K (surface)", boxX+15, yOffset, 14, rl.RayWhite)
 		yOffset += 25
 
 		rl.DrawText("Center of our solar system", boxX+15, yOffset, 12, rl.DarkGray)
@@ -475,7 +475,7 @@ func UpdatePlanetRotations(galaxy *Galaxy) {
 
 		// Calculate rotation angle in radians
 		// rotationAngle = 2π * (time / period)
-		// Negative period (retrograde) automatically gives opposite rotation direction
+		// Retrograde spin comes from an axial tilt above 90 degrees, not from the period's sign
 
 		// IMPORTANT: Normalize rotations FIRST, then multiply by 2π
 		// This prevents floating-point precision loss on long simulations
@@ -518,8 +518,8 @@ type PlanetRenderData struct {
 	LocCameraPosition   int32
 
 	// Rotation uniform locations
-	LocRotationAngle    int32
-	LocAxialTilt        int32
+	LocRotationAngle int32
+	LocAxialTilt     int32
 
 	// Lighting config uniform locations (cached for performance)
 	LocSunColorTemp       int32
@@ -550,37 +550,33 @@ const (
 	AUScale = 150.0 // Units per AU - keeps planets visible and navigable
 
 	// Planet rendering parameters
-	PlanetSizeScale      = 4.0   // Scale factor for visibility (makes planets 4x larger)
-	PlanetAmbientLight   = 0.12  // Ambient lighting strength (12% to keep dark sides visible)
-	PlanetSunIntensity   = 1.0   // Sun brightness multiplier
-	PlanetSpecularRocky  = 0.1   // Specular strength for rocky planets (subtle)
-	PlanetSpecularGas    = 0.3   // Specular strength for gas giants (more reflective)
-	PlanetShininessRocky = 16.0  // Specular shininess for rocky planets (wider highlight)
-	PlanetShininessGas   = 64.0  // Specular shininess for gas giants (tighter highlight)
+	PlanetSizeScale    = 4.0  // Scale factor for visibility (makes planets 4x larger)
+	PlanetAmbientLight = 0.12 // Ambient lighting strength (12% to keep dark sides visible)
+	PlanetSunIntensity = 1.0  // Sun brightness multiplier
 )
 
 // Rendering constants
 const (
 	// Star rendering
-	MaxStarsPerFrame   = 15000  // Maximum stars rendered per frame
-	MaxRenderDistance   = 20000.0 // Maximum distance for star rendering (render units)
-	
+	MaxStarsPerFrame  = 15000   // Maximum stars rendered per frame
+	MaxRenderDistance = 20000.0 // Maximum distance for star rendering (render units)
+
 	// Star LOD distances (render units)
-	StarLODClose       = 100.0  // Full sphere
-	StarLODMedium      = 300.0  // Medium sphere
-	StarLODFar         = 800.0  // Small sphere
+	StarLODClose  = 100.0 // Full sphere
+	StarLODMedium = 300.0 // Medium sphere
+	StarLODFar    = 800.0 // Small sphere
 	// Beyond StarLODFar: point rendering
-	
+
 	// Planet LOD screen sizes (fraction of screen)
-	PlanetLODClose     = 0.05  // High detail (32 rings/slices)
-	PlanetLODMedium    = 0.02  // Medium detail (24 rings/slices)
+	PlanetLODClose  = 0.05 // High detail (32 rings/slices)
+	PlanetLODMedium = 0.02 // Medium detail (24 rings/slices)
 	// Below PlanetLODMedium: low detail (16 rings/slices)
-	
+
 	// Camera speed
-	CameraBaseSpeed    = 0.5   // Base camera movement speed
-	CameraSpeedBoost   = 3.0   // Speed multiplier when shift is held (close range)
-	CameraDistBoost    = 0.05  // Distance-based speed boost factor
-	CameraDistThreshold = 50.0  // Distance threshold for speed boost
+	CameraBaseSpeed     = 0.5  // Base camera movement speed
+	CameraSpeedBoost    = 3.0  // Speed multiplier when shift is held (close range)
+	CameraDistBoost     = 0.05 // Distance-based speed boost factor
+	CameraDistThreshold = 50.0 // Distance threshold for speed boost
 )
 
 // UI Constants
@@ -594,6 +590,22 @@ const (
 	UITimeBoxHeight    = 110
 )
 
+// loadShader loads a shader pair and reports whether it is really in use.
+// raylib substitutes its default shader (with a nonzero ID) when a file is
+// missing or the program doesn't link, so an ID check alone never fails. All
+// our fragment shaders use cameraPosition and the default shader doesn't have it.
+func loadShader(vsPath, fsPath string) (rl.Shader, bool) {
+	shader := rl.LoadShader(vsPath, fsPath)
+	if shader.ID == 0 {
+		return shader, false
+	}
+	if rl.GetShaderLocation(shader, "cameraPosition") < 0 {
+		rl.UnloadShader(shader) // no-op for the default shader
+		return shader, false
+	}
+	return shader, true
+}
+
 // InitSunRenderer loads the Sun shader and prepares the render data.
 // The screenWidth/screenHeight parameters are kept on the signature for
 // compatibility but are no longer used now that the bloom render textures
@@ -603,8 +615,8 @@ func InitSunRenderer(screenWidth, screenHeight int32) (*SunRenderData, error) {
 	_ = screenHeight
 	sun := &SunRenderData{SunRadius: SunRadiusUnits}
 
-	sunShader := rl.LoadShader("shaders/sun.vs", "shaders/sun.fs")
-	if sunShader.ID == 0 {
+	sunShader, ok := loadShader("shaders/sun.vs", "shaders/sun.fs")
+	if !ok {
 		return nil, fmt.Errorf("failed to load Sun shader")
 	}
 	sun.Shader = sunShader
@@ -665,7 +677,6 @@ func RenderSun(sun *SunRenderData, camera rl.Camera3D, time float32) {
 	rl.EndShaderMode()
 }
 
-
 // ============================================================================
 // PLANET RENDERING SYSTEM
 // ============================================================================
@@ -677,11 +688,11 @@ func InitPlanetRenderer() (*PlanetRenderData, error) {
 	planet := &PlanetRenderData{}
 
 	// Load planet shader - try enhanced version first, fall back to standard
-	planetShader := rl.LoadShader("shaders/planet.vs", "shaders/planet_enhanced.fs")
-	if planetShader.ID == 0 {
+	planetShader, ok := loadShader("shaders/planet.vs", "shaders/planet_enhanced.fs")
+	if !ok {
 		fmt.Println("Warning: Enhanced shader not found, trying standard shader...")
-		planetShader = rl.LoadShader("shaders/planet.vs", "shaders/planet.fs")
-		if planetShader.ID == 0 {
+		planetShader, ok = loadShader("shaders/planet.vs", "shaders/planet.fs")
+		if !ok {
 			return nil, fmt.Errorf("failed to load planet shader")
 		}
 	}
@@ -714,16 +725,19 @@ func InitPlanetRenderer() (*PlanetRenderData, error) {
 	planet.LocProximityStrength = rl.GetShaderLocation(planetShader, "proximityWarmthStrength")
 
 	// Create and cache sphere models for LOD (Level of Detail).
-	// BeginShaderMode in RenderPlanet overrides any per-mesh material shader,
-	// so we don't bother assigning Materials.Shader here.
+	// DrawModel binds the shader of the model's material; BeginShaderMode only
+	// affects immediate-mode shapes, so the shader has to be assigned here.
 	meshHigh := rl.GenMeshSphere(1.0, 32, 32)
 	planet.SphereModelHigh = rl.LoadModelFromMesh(meshHigh)
+	planet.SphereModelHigh.Materials.Shader = planetShader
 
 	meshMedium := rl.GenMeshSphere(1.0, 24, 24)
 	planet.SphereModelMedium = rl.LoadModelFromMesh(meshMedium)
+	planet.SphereModelMedium.Materials.Shader = planetShader
 
 	meshLow := rl.GenMeshSphere(1.0, 16, 16)
 	planet.SphereModelLow = rl.LoadModelFromMesh(meshLow)
+	planet.SphereModelLow.Materials.Shader = planetShader
 
 	planet.IsInitialized = true
 	fmt.Println("Planet renderer initialized successfully")
@@ -799,16 +813,14 @@ func RenderPlanet(planet *PlanetRenderData, params PlanetRenderParams, camera rl
 
 	// Draw model at planet position with radius as scale
 	// Models are unit sphere (radius 1.0), so scale by actual planet radius
-	rl.BeginShaderMode(planet.Shader)
 	rl.DrawModel(selectedModel, params.Position, params.Radius, rl.White)
-	rl.EndShaderMode()
 }
 
 // RenderAllPlanets renders all planets in the solar system with proper lighting.
 // Sun position and camera position are uniform across all planets, so we write
 // them once here instead of repeating per-planet inside RenderPlanet.
 // Expected total cost: ~0.64ms for 8 planets @ 1080p (with enhanced lighting).
-func RenderAllPlanets(planetRenderer *PlanetRenderData, planets []Planet, sunPos rl.Vector3, camera rl.Camera3D) {
+func RenderAllPlanets(planetRenderer *PlanetRenderData, planets []Planet, lighting *LightingConfig, sunPos rl.Vector3, camera rl.Camera3D) {
 	if planetRenderer.IsInitialized {
 		rl.SetShaderValue(planetRenderer.Shader, planetRenderer.LocSunPosition,
 			[]float32{sunPos.X, sunPos.Y, sunPos.Z}, rl.ShaderUniformVec3)
@@ -820,15 +832,14 @@ func RenderAllPlanets(planetRenderer *PlanetRenderData, planets []Planet, sunPos
 		// Determine if planet is a gas giant (affects specularity)
 		isGasGiant := p.Name == "Jupiter" || p.Name == "Saturn" || p.Name == "Uranus" || p.Name == "Neptune"
 
-		// Set rendering parameters based on planet type
-		// Note: These can be overridden by the lighting config system
+		// Specular settings come from the active lighting config, by planet type
 		var specular, shininess float32
 		if isGasGiant {
-			specular = PlanetSpecularGas
-			shininess = PlanetShininessGas
+			specular = lighting.SpecularGas
+			shininess = lighting.ShininessGas
 		} else {
-			specular = PlanetSpecularRocky
-			shininess = PlanetShininessRocky
+			specular = lighting.SpecularRocky
+			shininess = lighting.ShininessRocky
 		}
 
 		// Apply size scaling for visibility
@@ -911,6 +922,11 @@ func main() {
 		rl.ToggleFullscreen()
 	}
 	rl.SetTargetFPS(60)
+
+	// raylib clips at 1000 units by default, which hides Saturn, Uranus,
+	// Neptune and nearly all stars from the starting position. The near plane
+	// moves out with it (default 0.01) to keep depth precision at that range.
+	rl.SetClipPlanes(0.1, MaxRenderDistance)
 
 	// Initialize camera - positioned to view Sun and inner planets
 	// Distance ~378 units from origin allows viewing Sun (radius 32.7) and inner planets
@@ -1152,7 +1168,7 @@ func main() {
 		lightingConfig.ApplyToShader(planetRenderer)
 
 		// Draw planets first (before Sun, so Sun glows over them)
-		RenderAllPlanets(planetRenderer, galaxy.Planets, sunPos, camera)
+		RenderAllPlanets(planetRenderer, galaxy.Planets, lightingConfig, sunPos, camera)
 
 		// Constellation lines: subtle rays from the Sun out to each named
 		// star. Helps you see the local stellar neighborhood at a glance.
@@ -1170,7 +1186,7 @@ func main() {
 
 		// Draw stars with LOD and aggressive culling
 		const maxRenderDistance = MaxRenderDistance // Much more aggressive culling
-		const maxStarsPerFrame = MaxStarsPerFrame // Limit total stars rendered
+		const maxStarsPerFrame = MaxStarsPerFrame   // Limit total stars rendered
 
 		for _, star := range galaxy.Stars {
 			if starsRendered >= maxStarsPerFrame {

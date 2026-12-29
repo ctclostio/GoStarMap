@@ -80,7 +80,7 @@ vec3 getAmbientColor(float saturation) {
 // Creates soft day/night transition instead of hard cutoff
 float smoothTerminator(float NdotL, float softness) {
     // Standard: max(NdotL, 0.0) creates hard edge at NdotL = 0
-    // Enhanced: smoothstep creates soft gradient
+    // Enhanced: rounds off that edge, but keeps the Lambertian cosine beyond it
 
     if (softness < 0.001) {
         // No softness: use standard hard cutoff
@@ -88,11 +88,16 @@ float smoothTerminator(float NdotL, float softness) {
     }
 
     // Soft transition zone around terminator
-    // Center at NdotL = 0, width = softness
-    float lowerBound = -softness;
-    float upperBound = softness;
-
-    return smoothstep(lowerBound, upperBound, NdotL);
+    // Quadratic from 0 at NdotL = -softness to NdotL at NdotL = +softness,
+    // matching value and slope at both ends
+    if (NdotL <= -softness) {
+        return 0.0;
+    }
+    if (NdotL >= softness) {
+        return NdotL;
+    }
+    float t = NdotL + softness;
+    return t * t / (4.0 * softness);
 }
 
 // Fresnel effect (Schlick approximation)
@@ -122,7 +127,7 @@ vec3 applyProximityWarmth(vec3 color, float distToSun, float strength) {
 
     // Interpolate based on distance
     vec3 colorShift = mix(warmShift, vec3(1.0), min(normalizedDist, 1.0));
-    colorShift = mix(colorShift, coolShift, max(normalizedDist - 1.0, 0.0) * 0.5);
+    colorShift = mix(colorShift, coolShift, clamp((normalizedDist - 1.0) * 0.5, 0.0, 1.0));
 
     // Apply shift with strength control
     return mix(color, color * colorShift, strength);
@@ -158,7 +163,7 @@ void main()
 
     // Useful dot products
     float NdotL = dot(N, L);
-    float NdotV = max(dot(N, V), 0.0);
+    float NdotV = clamp(dot(N, V), 0.0, 1.0); // rounding can exceed 1, and pow(1 - NdotV) is then NaN
 
     // ========================================================================
     // 2. SUN COLOR & INTENSITY
