@@ -44,7 +44,7 @@ func GetPlanetaryElements(planetName string) OrbitalElements {
 			Inclination:            3.395 * degToRad,
 			LongitudeAscendingNode: 76.680 * degToRad,
 			ArgumentOfPeriapsis:    54.884 * degToRad,
-			MeanAnomalyAtEpoch:     50.115 * degToRad,
+			MeanAnomalyAtEpoch:     50.416 * degToRad,
 			OrbitalPeriod:          224.701,
 		},
 		"Earth": {
@@ -53,7 +53,7 @@ func GetPlanetaryElements(planetName string) OrbitalElements {
 			Inclination:            0.000 * degToRad, // Reference plane
 			LongitudeAscendingNode: -11.26 * degToRad,
 			ArgumentOfPeriapsis:    114.208 * degToRad,
-			MeanAnomalyAtEpoch:     358.617 * degToRad,
+			MeanAnomalyAtEpoch:     357.517 * degToRad,
 			OrbitalPeriod:          365.256,
 		},
 		"Mars": {

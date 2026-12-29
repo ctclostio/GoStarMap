@@ -12,6 +12,9 @@ func FormatNumber(num float64) string {
 	if strings.Contains(str, ".") {
 		str = strings.TrimRight(strings.TrimRight(str, "0"), ".")
 	}
+	if str == "-0" { // a small negative that rounded to zero
+		str = "0"
+	}
 
 	prefix := ""
 	if strings.HasPrefix(str, "-") {
